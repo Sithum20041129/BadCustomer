@@ -22,6 +22,8 @@ export default function HomePage() {
 
   const pageRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLElement>(null);
+  const deliveryWrapRef = useRef<HTMLDivElement>(null);
+  const customerWrapRef = useRef<HTMLDivElement>(null);
   const deliveryRef = useRef<HTMLImageElement>(null);
   const customerRef = useRef<HTMLImageElement>(null);
 
@@ -37,52 +39,64 @@ export default function HomePage() {
         clearProps: "transform",
       });
 
-      gsap.from(deliveryRef.current, {
-        x: -70,
+      gsap.from(deliveryWrapRef.current, {
+        x: -40,
         opacity: 0,
-        duration: 0.9,
+        duration: 0.85,
         delay: 0.15,
         ease: "power3.out",
+        clearProps: "transform",
       });
 
-      gsap.from(customerRef.current, {
-        x: 70,
+      gsap.from(customerWrapRef.current, {
+        x: 40,
         opacity: 0,
-        duration: 0.9,
+        duration: 0.85,
         delay: 0.25,
         ease: "power3.out",
+        clearProps: "transform",
       });
 
-      // Scroll-linked motion: bring the delivery rider and customer closer together
-      // Keep y: 0 so both characters stay flush with the orange section's bottom edge
+      // Scroll-linked motion: start from exact resting position (x: 0) and slide closer together
+      // Kept on inner <img> refs so entrance transform on wrappers never causes a scroll jump
       if (heroRef.current) {
-        gsap.to(deliveryRef.current, {
-          x: () => (window.innerWidth >= 768 ? 140 : 42),
-          y: 0,
-          rotation: 2,
-          ease: "none",
-          scrollTrigger: {
-            trigger: heroRef.current,
-            start: "top top",
-            end: "bottom top",
-            scrub: 1,
-            invalidateOnRefresh: true,
-          },
-        });
+        gsap.fromTo(
+          deliveryRef.current,
+          { x: 0, y: 0, rotation: 0 },
+          {
+            x: () => (window.innerWidth >= 768 ? 140 : 42),
+            y: 0,
+            rotation: 2,
+            ease: "none",
+            immediateRender: false,
+            scrollTrigger: {
+              trigger: heroRef.current,
+              start: "top top",
+              end: "bottom top",
+              scrub: 1,
+              invalidateOnRefresh: true,
+            },
+          }
+        );
 
-        gsap.to(customerRef.current, {
-          x: () => (window.innerWidth >= 768 ? -140 : -42),
-          y: 0,
-          rotation: -2,
-          ease: "none",
-          scrollTrigger: {
-            trigger: heroRef.current,
-            start: "top top",
-            end: "bottom top",
-            scrub: 1,
-            invalidateOnRefresh: true,
-          },
-        });
+        gsap.fromTo(
+          customerRef.current,
+          { x: 0, y: 0, rotation: 0 },
+          {
+            x: () => (window.innerWidth >= 768 ? -140 : -42),
+            y: 0,
+            rotation: -2,
+            ease: "none",
+            immediateRender: false,
+            scrollTrigger: {
+              trigger: heroRef.current,
+              start: "top top",
+              end: "bottom top",
+              scrub: 1,
+              invalidateOnRefresh: true,
+            },
+          }
+        );
       }
 
       // Scroll reveal for editorial sections below the hero
@@ -197,18 +211,22 @@ export default function HomePage() {
 
         {/* Bottom-Anchored Large Cropped Character PNGs */}
         <div className="pointer-events-none relative mx-auto mt-4 h-[210px] w-full max-w-7xl sm:h-[300px] lg:h-[370px]">
-          <img
-            ref={deliveryRef}
-            src="/images/delivery_guy_cropped.png"
-            alt="Delivery rider holding a Cash on Delivery parcel"
-            className="absolute bottom-0 left-0 block h-[210px] w-auto max-w-none select-none object-contain object-bottom drop-shadow-[0_18px_24px_rgba(67,20,7,0.45)] will-change-transform sm:h-[300px] lg:h-[380px]"
-          />
-          <img
-            ref={customerRef}
-            src="/images/customer_cropped.png"
-            alt="Customer refusing the Cash on Delivery order at the doorstep"
-            className="absolute bottom-0 right-0 block h-[195px] w-auto max-w-none select-none object-contain object-bottom drop-shadow-[0_18px_24px_rgba(67,20,7,0.45)] will-change-transform sm:h-[280px] lg:h-[350px]"
-          />
+          <div ref={deliveryWrapRef} className="absolute bottom-0 left-0">
+            <img
+              ref={deliveryRef}
+              src="/images/delivery_guy_cropped.png"
+              alt="Delivery rider holding a Cash on Delivery parcel"
+              className="block h-[210px] w-auto max-w-none select-none object-contain object-bottom drop-shadow-[0_18px_24px_rgba(67,20,7,0.45)] will-change-transform sm:h-[300px] lg:h-[380px]"
+            />
+          </div>
+          <div ref={customerWrapRef} className="absolute bottom-0 right-0">
+            <img
+              ref={customerRef}
+              src="/images/customer_cropped.png"
+              alt="Customer refusing the Cash on Delivery order at the doorstep"
+              className="block h-[195px] w-auto max-w-none select-none object-contain object-bottom drop-shadow-[0_18px_24px_rgba(67,20,7,0.45)] will-change-transform sm:h-[280px] lg:h-[350px]"
+            />
+          </div>
         </div>
       </section>
 
