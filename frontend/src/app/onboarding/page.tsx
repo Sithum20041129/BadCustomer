@@ -551,10 +551,9 @@ export default function MyBusinessPage() {
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                     <tr>
-                      <th className="py-2 pr-4">Tracking No.</th>
-                      <th className="py-2 pr-4">Courier &amp; City</th>
+                      <th className="py-2 pr-4">Customer</th>
+                      <th className="py-2 pr-4">Delivery Address</th>
                       <th className="py-2 pr-4">Issue</th>
-                      <th className="py-2 pr-4">Amount</th>
                       <th className="py-2 pr-4">Status</th>
                       <th className="py-2">Date</th>
                     </tr>
@@ -562,12 +561,19 @@ export default function MyBusinessPage() {
                   <tbody className="divide-y divide-slate-100">
                     {reports.map((report) => (
                       <tr key={report.id}>
-                        <td className="py-3 pr-4 font-mono text-xs font-medium text-slate-900">
-                          {report.trackingNumber}
+                        <td className="py-3 pr-4 font-medium text-slate-900">
+                          {report.customerName || "—"}
                         </td>
-                        <td className="py-3 pr-4">
-                          <p className="font-medium text-slate-800">{report.courierName}</p>
-                          <p className="text-xs text-slate-500">{report.deliveryCity}</p>
+                        <td className="py-3 pr-4 text-slate-700">
+                          {[
+                            report.addressLine1,
+                            report.addressApartment,
+                            report.addressStreet,
+                            report.deliveryCity,
+                            report.postalCode,
+                          ]
+                            .filter(Boolean)
+                            .join(", ")}
                         </td>
                         <td className="py-3 pr-4 text-slate-700">
                           <p>{REJECTION_REASON_LABELS[report.reason]}</p>
@@ -576,9 +582,6 @@ export default function MyBusinessPage() {
                               Note: {report.adminNote}
                             </p>
                           )}
-                        </td>
-                        <td className="py-3 pr-4 font-medium text-slate-900">
-                          LKR {report.orderValue.toLocaleString()}
                         </td>
                         <td className="py-3 pr-4">
                           <Badge

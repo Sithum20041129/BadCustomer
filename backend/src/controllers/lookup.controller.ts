@@ -7,7 +7,7 @@ export async function lookupCustomerRisk(
   next: NextFunction
 ): Promise<void> {
   try {
-    const result = await lookupService.lookupCustomerRisk(req.currentUser!, req.body.phone);
+    const result = await lookupService.lookupCustomerRisk(req.currentUser!, req.body);
     res.status(200).json(result);
   } catch (error) {
     next(error);

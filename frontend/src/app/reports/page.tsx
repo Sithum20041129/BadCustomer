@@ -1,7 +1,6 @@
 "use client";
 
-import { ChangeEvent, FormEvent, useCallback, useEffect, useState } from "react";
-import { UploadCloud } from "lucide-react";
+import { FormEvent, useCallback, useEffect, useState } from "react";
 import { useAppAuth } from "@/components/AuthProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,24 +10,37 @@ import { apiRequest } from "@/lib/api";
 import {
   REJECTION_REASON_LABELS,
   REPORT_STATUS_LABELS,
+  SELECTABLE_REJECTION_REASONS,
   type IncidentReportItem,
   type RejectionReason,
 } from "@/lib/types";
 
-const COURIER_PARTNERS = ["PromptX", "Domex", "Koombiyo", "Pronto", "Other"];
+type SelectableReason = Exclude<RejectionReason, "ABUSIVE_BEHAVIOR">;
+
+function formatReportAddress(report: IncidentReportItem): string {
+  const parts = [
+    report.addressLine1,
+    report.addressApartment,
+    report.addressStreet,
+    report.deliveryCity,
+    report.postalCode,
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(", ") : report.deliveryCity;
+}
 
 export default function ReportsPage() {
   const { currentUser, getAuthContext } = useAppAuth();
 
-  const [customerPhone, setCustomerPhone] = useState("");
   const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [customerNic, setCustomerNic] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+  const [addressLine1, setAddressLine1] = useState("");
+  const [addressApartment, setAddressApartment] = useState("");
+  const [addressStreet, setAddressStreet] = useState("");
   const [deliveryCity, setDeliveryCity] = useState("");
-  const [courierName, setCourierName] = useState("PromptX");
-  const [trackingNumber, setTrackingNumber] = useState("");
-  const [orderValue, setOrderValue] = useState("");
-  const [reason, setReason] = useState<RejectionReason>("REFUSED_AT_DOORSTEP");
-  const [proofFile, setProofFile] = useState<File | null>(null);
-  const [proofPreviewUrl, setProofPreviewUrl] = useState<string | null>(null);
+  const [postalCode, setPostalCode] = useState("");
+  const [reason, setReason] = useState<SelectableReason>("REFUSED_AT_DOORSTEP");
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,23 +61,8 @@ export default function ReportsPage() {
     void loadReports();
   }, [loadReports, currentUser?.clerkUserId]);
 
-  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0] ?? null;
-    setProofFile(file);
-    if (file) {
-      setProofPreviewUrl(URL.createObjectURL(file));
-    } else {
-      setProofPreviewUrl(null);
-    }
-  }
-
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!proofFile) {
-      setError("Please attach a photo of the courier return slip or WhatsApp screenshot.");
-      return;
-    }
-
     setSubmitting(true);
     setError(null);
     setSuccess(null);
@@ -73,48 +70,33 @@ export default function ReportsPage() {
     try {
       const auth = await getAuthContext();
 
-      const presign = await apiRequest<{
-        uploadUrl: string;
-        publicUrl: string;
-      }>("/uploads/presign", {
-        method: "POST",
-        auth,
-        body: JSON.stringify({ contentType: proofFile.type }),
-      });
-
-      const uploadResponse = await fetch(presign.uploadUrl, {
-        method: "PUT",
-        headers: { "Content-Type": proofFile.type },
-        body: proofFile,
-      });
-
-      if (!uploadResponse.ok) {
-        throw new Error("Could not upload your proof photo. Please try another image.");
-      }
-
       await apiRequest("/reports", {
         method: "POST",
         auth,
         body: JSON.stringify({
+          customerName,
           customerPhone,
-          customerName: customerName.trim() || undefined,
+          customerNic: customerNic.trim() || undefined,
+          customerEmail: customerEmail.trim() || undefined,
+          addressLine1,
+          addressApartment: addressApartment.trim() || undefined,
+          addressStreet,
           deliveryCity,
-          courierName,
-          trackingNumber,
-          orderValue: Number(orderValue),
+          postalCode,
           reason,
-          proofImageUrl: presign.publicUrl,
         }),
       });
 
-      setSuccess("Report submitted! Our review team will check the proof photo shortly.");
-      setCustomerPhone("");
+      setSuccess("Report submitted! Our review team will verify it shortly.");
       setCustomerName("");
+      setCustomerPhone("");
+      setCustomerNic("");
+      setCustomerEmail("");
+      setAddressLine1("");
+      setAddressApartment("");
+      setAddressStreet("");
       setDeliveryCity("");
-      setTrackingNumber("");
-      setOrderValue("");
-      setProofFile(null);
-      setProofPreviewUrl(null);
+      setPostalCode("");
       await loadReports();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not submit your report.");
@@ -130,8 +112,8 @@ export default function ReportsPage() {
           Report a Refused COD Order
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Fill in the order details and upload a photo of the courier slip or message proof.
-          Once our team confirms it, other shops will be warned.
+          Enter the customer&apos;s name, phone number, and delivery address. Once
+          confirmed, other shops will be warned before shipping.
         </p>
       </div>
 
@@ -148,13 +130,25 @@ export default function ReportsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Order &amp; Delivery Details</CardTitle>
+          <CardTitle>Customer &amp; Delivery Address</CardTitle>
           <CardDescription>
-            Fields marked with * are required. You can only report each tracking number once.
+            Fields marked with * are required. Customer details are kept private and
+            never shared publicly.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="grid gap-5 md:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="rep-name">Customer Name *</Label>
+              <Input
+                id="rep-name"
+                required
+                placeholder="e.g., Kamal Perera"
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+              />
+            </div>
+
             <div className="space-y-1.5">
               <Label htmlFor="rep-phone">Customer Phone Number *</Label>
               <Input
@@ -167,20 +161,69 @@ export default function ReportsPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="rep-name">
-                Customer Name{" "}
-                <span className="font-normal text-slate-400">(optional — kept private)</span>
+              <Label htmlFor="rep-nic">
+                NIC Number{" "}
+                <span className="font-normal text-slate-400">(optional)</span>
               </Label>
               <Input
-                id="rep-name"
-                placeholder="For your own reference only"
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
+                id="rep-nic"
+                placeholder="e.g., 199512345678 or 951234567V"
+                value={customerNic}
+                onChange={(e) => setCustomerNic(e.target.value)}
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="rep-city">Delivery City / Town *</Label>
+              <Label htmlFor="rep-email">
+                Email{" "}
+                <span className="font-normal text-slate-400">(optional)</span>
+              </Label>
+              <Input
+                id="rep-email"
+                type="email"
+                placeholder="e.g., buyer@example.com"
+                value={customerEmail}
+                onChange={(e) => setCustomerEmail(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="rep-line1">Number or Name *</Label>
+              <Input
+                id="rep-line1"
+                required
+                placeholder="e.g., No. 42 or Rose Villa"
+                value={addressLine1}
+                onChange={(e) => setAddressLine1(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="rep-apt">
+                Apartment / Suite{" "}
+                <span className="font-normal text-slate-400">(optional)</span>
+              </Label>
+              <Input
+                id="rep-apt"
+                placeholder="e.g., Apt 4B, 2nd Floor"
+                value={addressApartment}
+                onChange={(e) => setAddressApartment(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-1.5 md:col-span-2">
+              <Label htmlFor="rep-street">Street Name *</Label>
+              <Input
+                id="rep-street"
+                required
+                placeholder="e.g., Galle Road"
+                value={addressStreet}
+                onChange={(e) => setAddressStreet(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="rep-city">City *</Label>
               <Input
                 id="rep-city"
                 required
@@ -191,42 +234,13 @@ export default function ReportsPage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="rep-courier">Courier Company *</Label>
-              <Select
-                id="rep-courier"
-                value={courierName}
-                onChange={(e) => setCourierName(e.target.value)}
-              >
-                {COURIER_PARTNERS.map((partner) => (
-                  <option key={partner} value={partner}>
-                    {partner}
-                  </option>
-                ))}
-              </Select>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="rep-tracking">Courier Tracking Number *</Label>
+              <Label htmlFor="rep-postal">Postal Code *</Label>
               <Input
-                id="rep-tracking"
+                id="rep-postal"
                 required
-                placeholder="e.g., PX-90011223"
-                value={trackingNumber}
-                onChange={(e) => setTrackingNumber(e.target.value)}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="rep-value">Order Amount (LKR) *</Label>
-              <Input
-                id="rep-value"
-                type="number"
-                min="1"
-                step="0.01"
-                required
-                placeholder="e.g., 7500"
-                value={orderValue}
-                onChange={(e) => setOrderValue(e.target.value)}
+                placeholder="e.g., 10350"
+                value={postalCode}
+                onChange={(e) => setPostalCode(e.target.value)}
               />
             </div>
 
@@ -235,49 +249,19 @@ export default function ReportsPage() {
               <Select
                 id="rep-reason"
                 value={reason}
-                onChange={(e) => setReason(e.target.value as RejectionReason)}
+                onChange={(e) => setReason(e.target.value as SelectableReason)}
               >
-                {Object.entries(REJECTION_REASON_LABELS).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
+                {SELECTABLE_REJECTION_REASONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
                   </option>
                 ))}
               </Select>
             </div>
 
-            <div className="space-y-2 md:col-span-2">
-              <Label htmlFor="rep-proof">
-                Proof Photo (Courier return slip or WhatsApp screenshot) *
-              </Label>
-              <div className="flex flex-col gap-3 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 p-5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-center gap-3">
-                  <UploadCloud className="h-6 w-6 shrink-0 text-slate-500" />
-                  <div>
-                    <input
-                      id="rep-proof"
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      onChange={handleFileChange}
-                      className="text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-900 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white hover:file:bg-slate-800"
-                    />
-                    <p className="mt-1 text-xs text-slate-500">
-                      JPG, PNG, or WebP image (up to 5 MB)
-                    </p>
-                  </div>
-                </div>
-                {proofPreviewUrl && (
-                  <img
-                    src={proofPreviewUrl}
-                    alt="Selected proof preview"
-                    className="h-16 w-24 rounded border border-slate-200 object-cover"
-                  />
-                )}
-              </div>
-            </div>
-
             <div className="md:col-span-2">
               <Button type="submit" size="lg" disabled={submitting}>
-                {submitting ? "Uploading & Submitting..." : "Submit Report"}
+                {submitting ? "Submitting..." : "Submit Report"}
               </Button>
             </div>
           </form>
@@ -301,10 +285,9 @@ export default function ReportsPage() {
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
                   <tr>
-                    <th className="py-2 pr-4">Tracking No.</th>
-                    <th className="py-2 pr-4">Courier &amp; City</th>
-                    <th className="py-2 pr-4">Reason</th>
-                    <th className="py-2 pr-4">Amount</th>
+                    <th className="py-2 pr-4">Customer</th>
+                    <th className="py-2 pr-4">Delivery Address</th>
+                    <th className="py-2 pr-4">What happened</th>
                     <th className="py-2 pr-4">Status</th>
                     <th className="py-2">Date</th>
                   </tr>
@@ -312,18 +295,14 @@ export default function ReportsPage() {
                 <tbody className="divide-y divide-slate-100">
                   {reports.map((report) => (
                     <tr key={report.id}>
-                      <td className="py-3 pr-4 font-mono text-xs font-medium text-slate-900">
-                        {report.trackingNumber}
+                      <td className="py-3 pr-4 font-medium text-slate-900">
+                        {report.customerName || "—"}
                       </td>
-                      <td className="py-3 pr-4">
-                        <p className="font-medium text-slate-800">{report.courierName}</p>
-                        <p className="text-xs text-slate-500">{report.deliveryCity}</p>
+                      <td className="py-3 pr-4 text-slate-700">
+                        {formatReportAddress(report)}
                       </td>
                       <td className="py-3 pr-4 text-slate-700">
                         {REJECTION_REASON_LABELS[report.reason]}
-                      </td>
-                      <td className="py-3 pr-4 font-medium text-slate-900">
-                        LKR {report.orderValue.toLocaleString()}
                       </td>
                       <td className="py-3 pr-4">
                         <Badge

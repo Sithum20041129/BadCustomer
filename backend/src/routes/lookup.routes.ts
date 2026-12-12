@@ -13,6 +13,10 @@ export const lookupRouter = Router();
 
 const lookupSchema = z.object({
   phone: z.string().trim().min(7, "Phone number is required").max(30),
+  nic: z.string().trim().max(30).optional(),
+  email: z.string().trim().email("Provide a valid email address").max(160).optional(),
+  name: z.string().trim().max(120).optional(),
+  address: z.string().trim().max(300).optional(),
 });
 
 lookupRouter.post(

@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SignIn } from "@clerk/nextjs";
 import { Lock, Mail, ShieldCheck } from "lucide-react";
@@ -60,7 +61,7 @@ export default function LoginPage() {
   if (IS_CLERK_ENABLED) {
     return (
       <div className="flex min-h-[75vh] items-center justify-center">
-        <SignIn />
+        <SignIn fallbackRedirectUrl="/onboarding" />
       </div>
     );
   }
@@ -104,12 +105,15 @@ export default function LoginPage() {
     <div className="mx-auto flex min-h-[75vh] max-w-md flex-col justify-center py-8">
       <Card>
         <CardHeader className="space-y-1 text-center">
-          <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-slate-900 text-white">
+          <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-lg bg-[#DE4E00] text-white">
             <ShieldCheck className="h-5 w-5" />
           </div>
-          <CardTitle className="text-xl">Sign in to COD Shield</CardTitle>
+          <CardTitle className="text-xl">Sign in to Bad Customer</CardTitle>
           <CardDescription>
-            Enter your business credentials to access the dashboard.
+            Enter your business credentials to access your company dashboard.{" "}
+            <Link href="/sign-up" className="font-semibold text-[#2563EB] hover:underline">
+              Create an account
+            </Link>
           </CardDescription>
         </CardHeader>
 

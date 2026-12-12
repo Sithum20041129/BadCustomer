@@ -3,18 +3,21 @@ import { AppError } from "../middlewares/errorHandler";
 import { customerProfileRepository } from "../repositories/customerProfile.repository";
 import { incidentReportRepository } from "../repositories/incidentReport.repository";
 import { AuthenticatedUser } from "../types/express";
+import { normalizeEmail, normalizeNic } from "../utils/normalize";
 import { hashPhoneNumber } from "../utils/hash";
 import { normalizePhoneToE164 } from "../utils/phone";
 
 export interface CreateIncidentReportInput {
   customerPhone: string;
-  customerName?: string;
+  customerName: string;
+  customerNic?: string;
+  customerEmail?: string;
+  addressLine1: string;
+  addressApartment?: string;
+  addressStreet: string;
   deliveryCity: string;
-  courierName: string;
-  trackingNumber: string;
-  orderValue: number;
+  postalCode: string;
   reason: RejectionReason;
-  proofImageUrl: string;
 }
 
 export class ReportService {
@@ -35,23 +38,28 @@ export class ReportService {
       businessId: user.businessId,
       submittedByUserId: user.id,
       customerProfileId: customerProfile.id,
-      customerName: input.customerName?.trim() || null,
+      customerName: input.customerName.trim(),
+      customerNic: input.customerNic?.trim() ? normalizeNic(input.customerNic) : null,
+      customerEmail: input.customerEmail?.trim() ? normalizeEmail(input.customerEmail) : null,
+      addressLine1: input.addressLine1.trim(),
+      addressApartment: input.addressApartment?.trim() || null,
+      addressStreet: input.addressStreet.trim(),
       deliveryCity: input.deliveryCity.trim(),
-      courierName: input.courierName.trim(),
-      trackingNumber: input.trackingNumber.trim().toUpperCase(),
-      orderValue: input.orderValue,
+      postalCode: input.postalCode.trim(),
       reason: input.reason,
-      proofImageUrl: input.proofImageUrl.trim(),
     });
 
     return {
       id: report.id,
+      customerName: report.customerName,
+      customerNic: report.customerNic,
+      customerEmail: report.customerEmail,
+      addressLine1: report.addressLine1,
+      addressApartment: report.addressApartment,
+      addressStreet: report.addressStreet,
       deliveryCity: report.deliveryCity,
-      courierName: report.courierName,
-      trackingNumber: report.trackingNumber,
-      orderValue: Number(report.orderValue),
+      postalCode: report.postalCode,
       reason: report.reason,
-      proofImageUrl: report.proofImageUrl,
       status: report.status,
       createdAt: report.createdAt,
     };
@@ -71,12 +79,15 @@ export class ReportService {
     return {
       items: items.map((r) => ({
         id: r.id,
+        customerName: r.customerName,
+        customerNic: r.customerNic,
+        customerEmail: r.customerEmail,
+        addressLine1: r.addressLine1,
+        addressApartment: r.addressApartment,
+        addressStreet: r.addressStreet,
         deliveryCity: r.deliveryCity,
-        courierName: r.courierName,
-        trackingNumber: r.trackingNumber,
-        orderValue: Number(r.orderValue),
+        postalCode: r.postalCode,
         reason: r.reason,
-        proofImageUrl: r.proofImageUrl,
         status: r.status,
         adminNote: r.adminNote,
         createdAt: r.createdAt,

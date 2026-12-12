@@ -6,9 +6,15 @@ import { customerProfileRepository } from "../repositories/customerProfile.repos
 import { AuthenticatedUser } from "../types/express";
 import { hashPhoneNumber } from "../utils/hash";
 import { normalizePhoneToE164 } from "../utils/phone";
+import {
+  CandidateHistoricalRecord,
+  evaluateIdentityAndRisk,
+  IdentityRiskEvaluation,
+  IncomingOrderInput,
+} from "./identityRisk.service";
 import { calculateRiskScore, RiskTier } from "./riskScore.service";
 
-export interface MaskedCustomerRiskResponse {
+export interface MaskedCustomerRiskResponse extends IdentityRiskEvaluation {
   riskTier: RiskTier;
   riskScore: number;
   verifiedReportCount: number;
@@ -17,53 +23,144 @@ export interface MaskedCustomerRiskResponse {
   lastReportedAt: string | null;
 }
 
+function toLegacyRiskTier(tier: IdentityRiskEvaluation["risk_tier"]): RiskTier {
+  if (tier === "high") return "HIGH";
+  if (tier === "moderate") return "MEDIUM";
+  return "LOW";
+}
+
 export class LookupService {
   /**
-   * Privacy-preserving COD customer risk lookup.
-   * Normalizes and hashes phone -> logs AuditLog -> returns strictly masked risk metrics.
-   * Never returns raw phone, customer name, raw address, or reporting business names.
+   * Privacy-preserving COD customer risk lookup with identity resolution.
+   * Logs AuditLog -> evaluates exact anchors & fuzzy name/address pairs ->
+   * returns strictly masked risk metrics and Bad Percentage.
    */
   async lookupCustomerRisk(
     user: AuthenticatedUser,
-    rawPhone: string
+    inputOrPhone: string | IncomingOrderInput
   ): Promise<MaskedCustomerRiskResponse> {
     if (!user.businessId || !user.business) {
       throw new AppError(403, "BUSINESS_REQUIRED", "Verified business is required");
     }
 
-    const normalizedPhone = normalizePhoneToE164(rawPhone);
-    const phoneHash = hashPhoneNumber(normalizedPhone);
+    const input: IncomingOrderInput =
+      typeof inputOrPhone === "string" ? { phone: inputOrPhone } : inputOrPhone;
+
+    const hasSecondaryFields = Boolean(
+      input.nic?.trim() ||
+        input.email?.trim() ||
+        (input.name?.trim() && input.address?.trim())
+    );
+
+    const normalizedPhone = input.phone?.trim()
+      ? normalizePhoneToE164(input.phone)
+      : null;
+    const phoneHash = normalizedPhone ? hashPhoneNumber(normalizedPhone) : null;
+    const auditAnchor =
+      phoneHash ??
+      hashPhoneNumber(
+        input.nic?.trim() || input.email?.trim() || `${input.name}|${input.address}`
+      );
 
     await auditLogRepository.create({
       businessId: user.businessId,
       userId: user.id,
-      searchedPhoneHash: phoneHash,
+      searchedPhoneHash: auditAnchor,
     });
 
-    const profile = await customerProfileRepository.findByPhoneHash(phoneHash);
-    if (!profile) {
+    // Fast path: phone-only lookup (preserves existing repository flow)
+    if (phoneHash && !hasSecondaryFields) {
+      const profile = await customerProfileRepository.findByPhoneHash(phoneHash);
+      if (!profile) {
+        const emptyEval = evaluateIdentityAndRisk({ phone: normalizedPhone }, []);
+        return {
+          ...emptyEval,
+          riskTier: "LOW",
+          riskScore: 0,
+          verifiedReportCount: 0,
+          distinctBusinessCount: 0,
+          mostCommonReason: null,
+          lastReportedAt: null,
+        };
+      }
+
+      const verifiedReports =
+        await customerProfileRepository.findVerifiedReportsForCustomer(profile.id);
+      const computed = calculateRiskScore(verifiedReports);
+      const candidates: CandidateHistoricalRecord[] = verifiedReports.map((r, idx) => ({
+        id: `${profile.id}_${idx}`,
+        businessId: r.businessId,
+        phoneHash: profile.phoneHash,
+        reason: r.reason,
+        status: r.status,
+        createdAt: r.createdAt,
+      }));
+      const evaluation = evaluateIdentityAndRisk({ phone: normalizedPhone }, candidates);
+
       return {
-        riskTier: "LOW",
-        riskScore: 0,
-        verifiedReportCount: 0,
-        distinctBusinessCount: 0,
-        mostCommonReason: null,
-        lastReportedAt: null,
+        ...evaluation,
+        riskTier: computed.riskTier,
+        riskScore: computed.riskScore,
+        verifiedReportCount: computed.verifiedReportCount,
+        distinctBusinessCount: computed.distinctBusinessCount,
+        mostCommonReason: computed.mostCommonReason,
+        lastReportedAt: computed.lastReportedAt
+          ? computed.lastReportedAt.toISOString()
+          : null,
       };
     }
 
-    const verifiedReports = await customerProfileRepository.findVerifiedReportsForCustomer(
-      profile.id
+    // Full identity-resolution path across verified historical reports
+    const verifiedRecords =
+      await customerProfileRepository.findVerifiedReportsWithIdentity();
+
+    const candidates: CandidateHistoricalRecord[] = verifiedRecords.map((r) => ({
+      id: r.id,
+      businessId: r.businessId,
+      phoneHash: r.customerProfile.phoneHash,
+      nic: r.customerNic,
+      email: r.customerEmail,
+      name: r.customerName,
+      address: [
+        r.addressLine1,
+        r.addressApartment,
+        r.addressStreet,
+        r.deliveryCity,
+        r.postalCode,
+      ]
+        .filter(Boolean)
+        .join(" "),
+      reason: r.reason,
+      status: r.status,
+      createdAt: r.createdAt,
+    }));
+
+    const evaluation = evaluateIdentityAndRisk(
+      {
+        phone: normalizedPhone,
+        nic: input.nic,
+        email: input.email,
+        name: input.name,
+        address: input.address,
+      },
+      candidates
     );
-    const computed = calculateRiskScore(verifiedReports);
+
+    const mostRecentDate =
+      evaluation.metrics.most_recent_return_days_ago !== null
+        ? new Date(
+            Date.now() - evaluation.metrics.most_recent_return_days_ago * 86400000
+          ).toISOString()
+        : null;
 
     return {
-      riskTier: computed.riskTier,
-      riskScore: computed.riskScore,
-      verifiedReportCount: computed.verifiedReportCount,
-      distinctBusinessCount: computed.distinctBusinessCount,
-      mostCommonReason: computed.mostCommonReason,
-      lastReportedAt: computed.lastReportedAt ? computed.lastReportedAt.toISOString() : null,
+      ...evaluation,
+      riskTier: toLegacyRiskTier(evaluation.risk_tier),
+      riskScore: evaluation.bad_percentage,
+      verifiedReportCount: evaluation.metrics.total_reported_returns,
+      distinctBusinessCount: evaluation.metrics.unique_reporting_stores,
+      mostCommonReason: null,
+      lastReportedAt: mostRecentDate,
     };
   }
 

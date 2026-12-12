@@ -15,6 +15,15 @@ export const REJECTION_REASON_LABELS: Record<RejectionReason, string> = {
   ABUSIVE_BEHAVIOR: "Rude or abusive to delivery rider",
 };
 
+export const SELECTABLE_REJECTION_REASONS: Array<{
+  value: Exclude<RejectionReason, "ABUSIVE_BEHAVIOR">;
+  label: string;
+}> = [
+  { value: "REFUSED_AT_DOORSTEP", label: REJECTION_REASON_LABELS.REFUSED_AT_DOORSTEP },
+  { value: "UNREACHABLE_FAKE_NUMBER", label: REJECTION_REASON_LABELS.UNREACHABLE_FAKE_NUMBER },
+  { value: "REPEATEDLY_RESCHEDULED", label: REJECTION_REASON_LABELS.REPEATEDLY_RESCHEDULED },
+];
+
 export const ROLE_LABELS: Record<UserRole, string> = {
   SUPER_ADMIN: "Platform Admin",
   BUSINESS_OWNER: "Business Manager",
@@ -96,16 +105,31 @@ export interface MaskedRiskResult {
   distinctBusinessCount: number;
   mostCommonReason: RejectionReason | null;
   lastReportedAt: string | null;
+  match_found?: boolean;
+  match_type?: "exact_anchor" | "fuzzy_pair" | "none";
+  matched_on?: Array<"phone" | "nic" | "email" | "name_and_address">;
+  identity_match_confidence?: number;
+  bad_percentage?: number;
+  risk_tier?: "low" | "moderate" | "high";
+  metrics?: {
+    total_reported_returns: number;
+    unique_reporting_stores: number;
+    most_recent_return_days_ago: number | null;
+  };
+  reasoning?: string;
 }
 
 export interface IncidentReportItem {
   id: string;
+  customerName?: string | null;
+  customerNic?: string | null;
+  customerEmail?: string | null;
+  addressLine1?: string | null;
+  addressApartment?: string | null;
+  addressStreet?: string | null;
   deliveryCity: string;
-  courierName: string;
-  trackingNumber: string;
-  orderValue: number;
+  postalCode?: string | null;
   reason: RejectionReason;
-  proofImageUrl: string;
   status: ReportStatus;
   adminNote: string | null;
   createdAt: string;

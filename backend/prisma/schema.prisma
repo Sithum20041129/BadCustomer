@@ -84,12 +84,14 @@ model IncidentReport {
   submittedByUserId String
   customerProfileId String
   customerName      String?
+  customerNic       String?
+  customerEmail     String?
+  addressLine1      String?
+  addressApartment  String?
+  addressStreet     String?
   deliveryCity      String
-  courierName       String
-  trackingNumber    String
-  orderValue        Decimal         @db.Decimal(12, 2)
+  postalCode        String?
   reason            RejectionReason
-  proofImageUrl     String
   status            ReportStatus    @default(PENDING)
   adminNote         String?
   createdAt         DateTime        @default(now())
@@ -98,7 +100,6 @@ model IncidentReport {
   submittedByUser User            @relation(fields: [submittedByUserId], references: [id], onDelete: Restrict)
   customerProfile CustomerProfile @relation(fields: [customerProfileId], references: [id], onDelete: Cascade)
 
-  @@unique([businessId, customerProfileId, trackingNumber])
   @@index([customerProfileId, status])
   @@index([businessId, createdAt])
   @@index([status, createdAt])

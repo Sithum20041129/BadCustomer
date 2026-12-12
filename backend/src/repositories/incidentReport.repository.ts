@@ -7,12 +7,14 @@ export class IncidentReportRepository {
     submittedByUserId: string;
     customerProfileId: string;
     customerName?: string | null;
+    customerNic?: string | null;
+    customerEmail?: string | null;
+    addressLine1?: string | null;
+    addressApartment?: string | null;
+    addressStreet?: string | null;
     deliveryCity: string;
-    courierName: string;
-    trackingNumber: string;
-    orderValue: number;
+    postalCode?: string | null;
     reason: RejectionReason;
-    proofImageUrl: string;
   }): Promise<IncidentReport> {
     return prisma.incidentReport.create({
       data: {
@@ -20,12 +22,14 @@ export class IncidentReportRepository {
         submittedByUserId: data.submittedByUserId,
         customerProfileId: data.customerProfileId,
         customerName: data.customerName ?? null,
+        customerNic: data.customerNic ?? null,
+        customerEmail: data.customerEmail ?? null,
+        addressLine1: data.addressLine1 ?? null,
+        addressApartment: data.addressApartment ?? null,
+        addressStreet: data.addressStreet ?? null,
         deliveryCity: data.deliveryCity,
-        courierName: data.courierName,
-        trackingNumber: data.trackingNumber,
-        orderValue: new Prisma.Decimal(data.orderValue),
+        postalCode: data.postalCode ?? null,
         reason: data.reason,
-        proofImageUrl: data.proofImageUrl,
         status: ReportStatus.PENDING,
       },
     });

@@ -439,8 +439,8 @@ function AdminDashboardContent() {
               <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <CardTitle className="font-mono text-base">
-                      {report.trackingNumber}
+                    <CardTitle className="text-base">
+                      {report.customerName || report.deliveryCity}
                     </CardTitle>
                     <Badge
                       variant={
@@ -461,20 +461,17 @@ function AdminDashboardContent() {
                   </div>
                   <CardDescription>
                     Reported by <strong>{report.business?.name}</strong> •{" "}
-                    {report.courierName} • {report.deliveryCity} • LKR{" "}
-                    {report.orderValue.toLocaleString()}
+                    {[
+                      report.addressLine1,
+                      report.addressApartment,
+                      report.addressStreet,
+                      report.deliveryCity,
+                      report.postalCode,
+                    ]
+                      .filter(Boolean)
+                      .join(", ")}
                   </CardDescription>
                 </div>
-
-                <a
-                  href={report.proofImageUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  Open Proof Photo
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
               </CardHeader>
 
               <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

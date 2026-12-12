@@ -144,77 +144,59 @@ async function main() {
   const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 
   await prisma.incidentReport.upsert({
-    where: {
-      businessId_customerProfileId_trackingNumber: {
-        businessId: colomboThreads.id,
-        customerProfileId: highRiskCustomer.id,
-        trackingNumber: "PX-90011223",
-      },
-    },
+    where: { id: "rep_seed_1" },
     update: {},
     create: {
+      id: "rep_seed_1",
       businessId: colomboThreads.id,
       submittedByUserId: owner1.id,
       customerProfileId: highRiskCustomer.id,
       customerName: "Seed Sample A",
+      addressLine1: "No. 42",
+      addressStreet: "Galle Road",
       deliveryCity: "Dehiwala",
-      courierName: "PromptX",
-      trackingNumber: "PX-90011223",
-      orderValue: 7500.0,
+      postalCode: "10350",
       reason: RejectionReason.REFUSED_AT_DOORSTEP,
-      proofImageUrl: "http://localhost:4000/api/v1/uploads/local/seed-proof-1.jpg",
       status: ReportStatus.VERIFIED,
-      adminNote: "Verified courier return slip.",
+      adminNote: "Verified COD refusal.",
       createdAt: thirtyDaysAgo,
     },
   });
 
   await prisma.incidentReport.upsert({
-    where: {
-      businessId_customerProfileId_trackingNumber: {
-        businessId: lankaGadgets.id,
-        customerProfileId: highRiskCustomer.id,
-        trackingNumber: "DMX-44556677",
-      },
-    },
+    where: { id: "rep_seed_2" },
     update: {},
     create: {
+      id: "rep_seed_2",
       businessId: lankaGadgets.id,
       submittedByUserId: owner2.id,
       customerProfileId: highRiskCustomer.id,
       customerName: "Seed Sample A",
+      addressLine1: "No. 42",
+      addressStreet: "Galle Road",
       deliveryCity: "Dehiwala",
-      courierName: "Domex",
-      trackingNumber: "DMX-44556677",
-      orderValue: 14500.0,
-      reason: RejectionReason.ABUSIVE_BEHAVIOR,
-      proofImageUrl: "http://localhost:4000/api/v1/uploads/local/seed-proof-2.jpg",
+      postalCode: "10350",
+      reason: RejectionReason.REPEATEDLY_RESCHEDULED,
       status: ReportStatus.VERIFIED,
-      adminNote: "Verified WhatsApp & courier log.",
+      adminNote: "Verified repeated reschedules.",
       createdAt: tenDaysAgo,
     },
   });
 
   await prisma.incidentReport.upsert({
-    where: {
-      businessId_customerProfileId_trackingNumber: {
-        businessId: colomboThreads.id,
-        customerProfileId: mediumRiskCustomer.id,
-        trackingNumber: "KMB-77889900",
-      },
-    },
+    where: { id: "rep_seed_3" },
     update: {},
     create: {
+      id: "rep_seed_3",
       businessId: colomboThreads.id,
       submittedByUserId: owner1.id,
       customerProfileId: mediumRiskCustomer.id,
       customerName: "Seed Sample B",
+      addressLine1: "Rose Villa",
+      addressStreet: "High Level Road",
       deliveryCity: "Maharagama",
-      courierName: "Koombiyo",
-      trackingNumber: "KMB-77889900",
-      orderValue: 4200.0,
+      postalCode: "10280",
       reason: RejectionReason.UNREACHABLE_FAKE_NUMBER,
-      proofImageUrl: "http://localhost:4000/api/v1/uploads/local/seed-proof-3.jpg",
       status: ReportStatus.PENDING,
       createdAt: now,
     },

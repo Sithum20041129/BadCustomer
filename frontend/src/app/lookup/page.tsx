@@ -26,6 +26,10 @@ interface LookupHistoryResponse {
 export default function LookupPage() {
   const { currentUser, getAuthContext } = useAppAuth();
   const [phone, setPhone] = useState("");
+  const [nic, setNic] = useState("");
+  const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
+  const [address, setAddress] = useState("");
   const [searching, setSearching] = useState(false);
   const [result, setResult] = useState<MaskedRiskResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +58,13 @@ export default function LookupPage() {
       const data = await apiRequest<MaskedRiskResult>("/lookup", {
         method: "POST",
         auth,
-        body: JSON.stringify({ phone }),
+        body: JSON.stringify({
+          phone: phone.trim(),
+          nic: nic.trim() || undefined,
+          email: email.trim() || undefined,
+          name: name.trim() || undefined,
+          address: address.trim() || undefined,
+        }),
       });
       setResult(data);
       await loadHistory();
@@ -128,18 +138,16 @@ export default function LookupPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Customer Phone Number</CardTitle>
+          <CardTitle>Order Identity Check</CardTitle>
           <CardDescription>
-            Enter any Sri Lankan number (like 077 123 4567) or international number (like +94
-            77 123 4567).
+            Phone number is required. Add optional NIC, email, name, or delivery address
+            to catch repeat refusers using alternate phone numbers.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleLookup} className="flex flex-col gap-3 sm:flex-row">
-            <div className="flex-1">
-              <Label htmlFor="lookup-phone" className="sr-only">
-                Customer Phone Number
-              </Label>
+          <form onSubmit={handleLookup} className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="lookup-phone">Customer Phone Number *</Label>
               <Input
                 id="lookup-phone"
                 required
@@ -149,10 +157,66 @@ export default function LookupPage() {
                 className="h-11 text-base"
               />
             </div>
-            <Button type="submit" size="lg" disabled={searching}>
-              <Search className="h-4 w-4" />
-              {searching ? "Checking..." : "Check Now"}
-            </Button>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="lookup-name">
+                Customer Name{" "}
+                <span className="font-normal text-slate-400">(optional)</span>
+              </Label>
+              <Input
+                id="lookup-name"
+                placeholder="e.g., Kamal Perera"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="h-11"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="lookup-nic">
+                NIC Number{" "}
+                <span className="font-normal text-slate-400">(optional)</span>
+              </Label>
+              <Input
+                id="lookup-nic"
+                placeholder="e.g., 951234567V or 199512304567"
+                value={nic}
+                onChange={(e) => setNic(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="lookup-email">
+                Email <span className="font-normal text-slate-400">(optional)</span>
+              </Label>
+              <Input
+                id="lookup-email"
+                type="email"
+                placeholder="e.g., buyer@gmail.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="lookup-address">
+                Delivery Address{" "}
+                <span className="font-normal text-slate-400">(optional)</span>
+              </Label>
+              <Input
+                id="lookup-address"
+                placeholder="e.g., No. 42, Galle Rd, Dehiwala, 10350"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <Button type="submit" size="lg" disabled={searching}>
+                <Search className="h-4 w-4" />
+                {searching ? "Checking..." : "Run a Risk Check"}
+              </Button>
+            </div>
           </form>
 
           <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-500">
@@ -177,12 +241,28 @@ export default function LookupPage() {
                 <tierInfo.icon className={`h-6 w-6 ${tierInfo.iconColor}`} />
                 <CardTitle className="text-xl">{tierInfo.headline}</CardTitle>
               </div>
-              <Badge variant={tierInfo.badge} className="px-3 py-1 text-sm font-semibold">
-                Risk Score: {result.riskScore} / 100
-              </Badge>
+              <div className="flex flex-wrap items-center gap-2">
+                {result.identity_match_confidence !== undefined && (
+                  <Badge variant="info" className="font-mono-tabular px-2.5 py-1 text-xs">
+                    Match: {result.identity_match_confidence}% (
+                    {result.match_type === "exact_anchor"
+                      ? `Exact: ${result.matched_on?.join(", ")}`
+                      : result.match_type === "fuzzy_pair"
+                        ? "Fuzzy Name & Address"
+                        : "No History"}
+                    )
+                  </Badge>
+                )}
+                <Badge
+                  variant={tierInfo.badge}
+                  className="font-mono-tabular px-3 py-1 text-sm font-semibold"
+                >
+                  Bad Percentage: {result.bad_percentage ?? result.riskScore}%
+                </Badge>
+              </div>
             </div>
             <CardDescription className="pt-1 text-slate-700">
-              {tierInfo.guidance}
+              {result.reasoning || tierInfo.guidance}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">

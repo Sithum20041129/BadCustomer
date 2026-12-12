@@ -13,7 +13,7 @@ export default function SignInPage() {
   if (IS_CLERK_ENABLED) {
     return (
       <div className="flex min-h-[70vh] items-center justify-center">
-        <SignIn />
+        <SignIn fallbackRedirectUrl="/onboarding" />
       </div>
     );
   }
@@ -41,7 +41,13 @@ export default function SignInPage() {
                 type="button"
                 onClick={() => {
                   setDevClerkUserId(persona.id);
-                  router.push("/");
+                  if (persona.id === "user_seed_super_admin") {
+                    router.push("/admin");
+                  } else if (persona.id === "user_seed_staff_colombo") {
+                    router.push("/lookup");
+                  } else {
+                    router.push("/onboarding");
+                  }
                 }}
                 className={`flex w-full items-center justify-between rounded-md border px-3.5 py-2.5 text-left text-sm transition-colors ${
                   isCurrent

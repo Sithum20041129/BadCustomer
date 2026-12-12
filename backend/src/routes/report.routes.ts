@@ -12,14 +12,29 @@ import { validateRequest } from "../middlewares/validateRequest";
 export const reportRouter = Router();
 
 const createReportSchema = z.object({
+  customerName: z.string().trim().min(2, "Customer name is required").max(120),
   customerPhone: z.string().trim().min(7, "Customer phone number is required").max(30),
-  customerName: z.string().trim().max(120).optional(),
-  deliveryCity: z.string().trim().min(2, "City / Delivery Area is required").max(100),
-  courierName: z.string().trim().min(2, "Courier partner name is required").max(80),
-  trackingNumber: z.string().trim().min(3, "Tracking number is required").max(80),
-  orderValue: z.coerce.number().positive("Order value must be greater than 0"),
-  reason: z.nativeEnum(RejectionReason),
-  proofImageUrl: z.string().trim().url("Valid proof image URL is required"),
+  customerNic: z.string().trim().max(30).optional(),
+  customerEmail: z
+    .string()
+    .trim()
+    .email("Provide a valid email address")
+    .max(160)
+    .optional(),
+  addressLine1: z
+    .string()
+    .trim()
+    .min(1, "House / building number or name is required")
+    .max(150),
+  addressApartment: z.string().trim().max(100).optional(),
+  addressStreet: z.string().trim().min(2, "Street name is required").max(150),
+  deliveryCity: z.string().trim().min(2, "City is required").max(100),
+  postalCode: z.string().trim().min(2, "Postal code is required").max(30),
+  reason: z.enum([
+    RejectionReason.REFUSED_AT_DOORSTEP,
+    RejectionReason.UNREACHABLE_FAKE_NUMBER,
+    RejectionReason.REPEATEDLY_RESCHEDULED,
+  ]),
 });
 
 const listReportsQuerySchema = z.object({

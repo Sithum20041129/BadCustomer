@@ -50,6 +50,36 @@ export class CustomerProfileRepository {
     });
   }
 
+  async findVerifiedReportsWithIdentity(limit: number = 500) {
+    return prisma.incidentReport.findMany({
+      where: {
+        status: ReportStatus.VERIFIED,
+      },
+      select: {
+        id: true,
+        businessId: true,
+        customerName: true,
+        customerNic: true,
+        customerEmail: true,
+        addressLine1: true,
+        addressApartment: true,
+        addressStreet: true,
+        deliveryCity: true,
+        postalCode: true,
+        reason: true,
+        status: true,
+        createdAt: true,
+        customerProfile: {
+          select: {
+            phoneHash: true,
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+      take: limit,
+    });
+  }
+
   async updateRiskMetrics(
     customerProfileId: string,
     metrics: {
