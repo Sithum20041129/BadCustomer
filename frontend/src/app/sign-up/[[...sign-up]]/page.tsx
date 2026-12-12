@@ -50,8 +50,13 @@ export default function SignUpPage() {
   }
 
   return (
-    <div className="flex min-h-[70vh] items-center justify-center">
-      <SignUp fallbackRedirectUrl="/onboarding" />
+    <div className="flex min-h-[75vh] items-center justify-center py-8">
+      <SignUp
+        routing="path"
+        path="/sign-up"
+        signInUrl="/sign-in"
+        fallbackRedirectUrl="/onboarding"
+      />
     </div>
   );
 }

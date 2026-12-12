@@ -1,9 +1,9 @@
 import { RejectionReason } from "@prisma/client";
-import { getUtcDayStart } from "../middlewares/lookupQuota.middleware";
 import { AppError } from "../middlewares/errorHandler";
 import { auditLogRepository } from "../repositories/auditLog.repository";
 import { customerProfileRepository } from "../repositories/customerProfile.repository";
 import { AuthenticatedUser } from "../types/express";
+import { getUtcDayStart } from "../utils/date";
 import { hashPhoneNumber } from "../utils/hash";
 import { normalizePhoneToE164 } from "../utils/phone";
 import {

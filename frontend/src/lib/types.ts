@@ -48,6 +48,7 @@ export interface Business {
   name: string;
   brnOrUrl: string;
   contactPhone: string;
+  joinCode?: string | null;
   status: BusinessStatus;
   dailyLookupLimit: number;
   createdAt: string;

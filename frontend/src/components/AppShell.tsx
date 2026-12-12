@@ -155,20 +155,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </nav>
 
             <div className="flex items-center gap-2">
-              <Link
-                href="/login"
-                className="hidden rounded-full bg-black/20 px-4 py-2 text-xs font-bold text-white backdrop-blur-md transition-colors hover:bg-black/30 sm:inline-flex"
-              >
-                Log in
-              </Link>
-              <Link
-                href="/sign-up"
-                className="hidden rounded-full bg-white px-4 py-2 text-xs font-extrabold tracking-wider text-[#111827] uppercase shadow-sm transition-transform hover:scale-[1.02] sm:inline-flex"
-              >
-                Sign up
-              </Link>
-
-              {isClerkMode && isSignedIn && <UserButton />}
+              {isClerkMode && isSignedIn ? (
+                <>
+                  <Link
+                    href={isAdmin ? "/admin?tab=businesses" : "/onboarding"}
+                    className="hidden rounded-full bg-white px-4 py-2 text-xs font-extrabold tracking-wider text-[#111827] uppercase shadow-sm transition-transform hover:scale-[1.02] sm:inline-flex"
+                  >
+                    Dashboard
+                  </Link>
+                  <UserButton />
+                </>
+              ) : (
+                <>
+                  <Link
+                    href={isClerkMode ? "/sign-in" : "/login"}
+                    className="hidden rounded-full bg-black/20 px-4 py-2 text-xs font-bold text-white backdrop-blur-md transition-colors hover:bg-black/30 sm:inline-flex"
+                  >
+                    Log in
+                  </Link>
+                  <Link
+                    href="/sign-up"
+                    className="hidden rounded-full bg-white px-4 py-2 text-xs font-extrabold tracking-wider text-[#111827] uppercase shadow-sm transition-transform hover:scale-[1.02] sm:inline-flex"
+                  >
+                    Sign up
+                  </Link>
+                </>
+              )}
 
               <button
                 type="button"
@@ -199,7 +211,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </Suspense>
                 <div className="mt-2 grid grid-cols-2 gap-2 border-t border-[var(--border-default)] pt-2">
                   <Link
-                    href="/login"
+                    href={isClerkMode ? "/sign-in" : "/login"}
                     onClick={() => setMobileMenuOpen(false)}
                     className="flex items-center justify-center rounded-xl border border-[var(--border-default)] py-2 text-xs font-bold text-[#111827] hover:bg-[#F3F4F6]"
                   >

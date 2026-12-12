@@ -6,6 +6,16 @@ import { userRepository } from "../repositories/user.repository";
 import { AuthenticatedUser } from "../types/express";
 import { normalizePhoneToE164 } from "../utils/phone";
 
+function generateJoinCode(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = crypto.randomBytes(6);
+  let suffix = "";
+  for (let i = 0; i < 6; i++) {
+    suffix += chars[bytes[i] % chars.length];
+  }
+  return `COD-${suffix}`;
+}
+
 export class BusinessService {
   async registerBusiness(
     user: AuthenticatedUser,
@@ -33,6 +43,7 @@ export class BusinessService {
       name: input.name.trim(),
       brnOrUrl: input.brnOrUrl.trim(),
       contactPhone: normalizedContactPhone,
+      joinCode: generateJoinCode(),
     });
 
     // Attach to user if they don't have a business yet; otherwise keep their active shop linked
@@ -50,9 +61,14 @@ export class BusinessService {
       return null;
     }
 
+    let business = user.business;
+    if (!business.joinCode) {
+      business = await businessRepository.setJoinCode(business.id, generateJoinCode());
+    }
+
     const staff = await userRepository.listByBusinessId(user.businessId);
     return {
-      ...user.business,
+      ...business,
       team: staff.map((member) => ({
         id: member.id,
         email: member.email,
@@ -61,6 +77,37 @@ export class BusinessService {
         createdAt: member.createdAt,
       })),
     };
+  }
+
+  async joinBusinessByCode(user: AuthenticatedUser, input: { joinCode: string }) {
+    if (user.role === UserRole.SUPER_ADMIN) {
+      throw new AppError(
+        400,
+        "INVALID_OPERATION",
+        "Platform admins do not need to join a company"
+      );
+    }
+
+    if (user.businessId) {
+      throw new AppError(
+        409,
+        "BUSINESS_ALREADY_LINKED",
+        "Your account is already linked to a company"
+      );
+    }
+
+    const normalizedCode = input.joinCode.trim().toUpperCase();
+    const business = await businessRepository.findByJoinCode(normalizedCode);
+    if (!business) {
+      throw new AppError(
+        404,
+        "INVALID_JOIN_CODE",
+        "No company found with that join code. Please check with your Business Manager."
+      );
+    }
+
+    await userRepository.attachToBusiness(user.id, business.id, UserRole.BUSINESS_STAFF);
+    return business;
   }
 
   async updateMyBusiness(

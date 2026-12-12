@@ -21,6 +21,7 @@ const mockUser: AuthenticatedUser = {
     name: "Store One",
     brnOrUrl: "PV001",
     contactPhone: "+94771112222",
+    joinCode: "COD-TEST01",
     status: BusinessStatus.VERIFIED,
     dailyLookupLimit: 100,
     createdAt: new Date(),

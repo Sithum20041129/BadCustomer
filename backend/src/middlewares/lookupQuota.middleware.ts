@@ -1,7 +1,10 @@
 import { NextFunction, Request, Response } from "express";
 import rateLimit from "express-rate-limit";
 import { auditLogRepository } from "../repositories/auditLog.repository";
+import { getNextUtcDayStart, getUtcDayStart } from "../utils/date";
 import { AppError } from "./errorHandler";
+
+export { getNextUtcDayStart, getUtcDayStart };
 
 /**
  * General IP-based rate limiter for API abuse protection.
@@ -18,14 +21,6 @@ export const apiRateLimiter = rateLimit({
     },
   },
 });
-
-export function getUtcDayStart(now: Date = new Date()): Date {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-}
-
-export function getNextUtcDayStart(now: Date = new Date()): Date {
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
-}
 
 /**
  * Enforces the per-business daily lookup quota (default: 100/day) backed by AuditLog.

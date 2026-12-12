@@ -1,9 +1,8 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { SignIn } from "@clerk/nextjs";
 import { Lock, Mail, ShieldCheck } from "lucide-react";
 import { IS_CLERK_ENABLED, useAppAuth } from "@/components/AuthProvider";
 import { Button } from "@/components/ui/button";
@@ -58,10 +57,16 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (IS_CLERK_ENABLED) {
+      router.replace("/sign-in");
+    }
+  }, [router]);
+
   if (IS_CLERK_ENABLED) {
     return (
-      <div className="flex min-h-[75vh] items-center justify-center">
-        <SignIn fallbackRedirectUrl="/onboarding" />
+      <div className="py-16 text-center text-sm text-slate-500">
+        Redirecting to sign in...
       </div>
     );
   }

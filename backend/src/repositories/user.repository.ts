@@ -1,6 +1,15 @@
 import { User, UserRole } from "@prisma/client";
+import { env } from "../config/env";
 import { prisma } from "../config/prisma";
 import { AuthenticatedUser } from "../types/express";
+
+function isSuperAdminEmail(email: string): boolean {
+  if (!env.SUPER_ADMIN_EMAILS) return false;
+  const list = env.SUPER_ADMIN_EMAILS.split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  return list.includes(email.toLowerCase());
+}
 
 export class UserRepository {
   async findByClerkUserId(clerkUserId: string): Promise<AuthenticatedUser | null> {
@@ -24,22 +33,58 @@ export class UserRepository {
     });
   }
 
+  /**
+   * Syncs a Clerk user into PostgreSQL.
+   * - If a user already exists with `clerkUserId`, updates email/name (and elevates to SUPER_ADMIN if listed).
+   * - If a pre-onboarded staff member or seeded user exists with the same `email`, links their `clerkUserId`
+   *   so they keep their assigned role and business without a unique-email conflict.
+   */
   async upsertFromClerk(params: {
     clerkUserId: string;
     email: string;
     name?: string | null;
   }): Promise<AuthenticatedUser> {
     const normalizedEmail = params.email.toLowerCase();
-    return prisma.user.upsert({
+    const shouldBeSuperAdmin = isSuperAdminEmail(normalizedEmail);
+
+    const existingByClerkId = await prisma.user.findUnique({
       where: { clerkUserId: params.clerkUserId },
-      create: {
+    });
+
+    if (existingByClerkId) {
+      return prisma.user.update({
+        where: { id: existingByClerkId.id },
+        data: {
+          email: normalizedEmail,
+          ...(params.name !== undefined ? { name: params.name } : {}),
+          ...(shouldBeSuperAdmin ? { role: UserRole.SUPER_ADMIN } : {}),
+        },
+        include: { business: true },
+      });
+    }
+
+    const existingByEmail = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+    });
+
+    if (existingByEmail) {
+      return prisma.user.update({
+        where: { id: existingByEmail.id },
+        data: {
+          clerkUserId: params.clerkUserId,
+          ...(params.name ? { name: params.name } : {}),
+          ...(shouldBeSuperAdmin ? { role: UserRole.SUPER_ADMIN } : {}),
+        },
+        include: { business: true },
+      });
+    }
+
+    return prisma.user.create({
+      data: {
         clerkUserId: params.clerkUserId,
         email: normalizedEmail,
         name: params.name ?? null,
-      },
-      update: {
-        email: normalizedEmail,
-        ...(params.name !== undefined ? { name: params.name } : {}),
+        role: shouldBeSuperAdmin ? UserRole.SUPER_ADMIN : UserRole.BUSINESS_OWNER,
       },
       include: { business: true },
     });

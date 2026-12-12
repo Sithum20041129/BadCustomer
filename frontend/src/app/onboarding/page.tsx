@@ -1,12 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import {
   Building2,
+  Check,
   CheckCircle2,
   Clock,
+  Copy,
   FileWarning,
+  KeyRound,
   Plus,
   Settings,
   Trash2,
@@ -32,6 +36,7 @@ import {
 type BusinessTab = "staff" | "reports" | "settings";
 
 export default function MyBusinessPage() {
+  const router = useRouter();
   const { currentUser, getAuthContext, refreshUser } = useAppAuth();
   const [business, setBusiness] = useState<Business | null>(null);
   const [reports, setReports] = useState<IncidentReportItem[]>([]);
@@ -39,6 +44,11 @@ export default function MyBusinessPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  // Join existing company by code
+  const [joinCode, setJoinCode] = useState("");
+  const [joining, setJoining] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
 
   // New shop registration (initial setup or popup modal for managers)
   const [showAddBusinessModal, setShowAddBusinessModal] = useState(false);
@@ -99,8 +109,41 @@ export default function MyBusinessPage() {
   }, [getAuthContext]);
 
   useEffect(() => {
+    if (currentUser?.role === "SUPER_ADMIN") {
+      router.replace("/admin?tab=businesses");
+      return;
+    }
     void loadBusinessData();
-  }, [loadBusinessData, currentUser?.clerkUserId]);
+  }, [loadBusinessData, currentUser?.clerkUserId, currentUser?.role, router]);
+
+  async function handleJoinByCode(e: FormEvent) {
+    e.preventDefault();
+    setJoining(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const auth = await getAuthContext();
+      const res = await apiRequest<{ business: Business }>("/businesses/join", {
+        method: "POST",
+        auth,
+        body: JSON.stringify({ joinCode }),
+      });
+      setSuccess(`Welcome! You have joined ${res.business.name} as a Staff Member.`);
+      setJoinCode("");
+      await refreshUser();
+      await loadBusinessData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not join company with that code.");
+    } finally {
+      setJoining(false);
+    }
+  }
+
+  function handleCopyJoinCode(code: string) {
+    void navigator.clipboard.writeText(code);
+    setCopiedCode(true);
+    setTimeout(() => setCopiedCode(false), 2000);
+  }
 
   async function handleRegister(e: FormEvent) {
     e.preventDefault();
@@ -215,16 +258,17 @@ export default function MyBusinessPage() {
     );
   }
 
-  // Only show shop registration if this user does not have a business yet
+  // Show two clear options if this user does not belong to a company yet
   if (!business) {
     return (
-      <div className="mx-auto max-w-xl space-y-6">
+      <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            Set Up Your Shop
+            Get Started with COD Shield
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Register your online store once to start checking customers and onboarding staff.
+            Join your employer&apos;s company using a Company Code, or register your own
+            online shop.
           </p>
         </div>
 
@@ -239,60 +283,92 @@ export default function MyBusinessPage() {
           </div>
         )}
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Building2 className="h-5 w-5" />
-              Shop Details
-            </CardTitle>
-            <CardDescription>
-              Once our admin approves your shop, you can check customers and add staff
-              members.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleRegister} className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="biz-name">Shop / Business Name *</Label>
-                <Input
-                  id="biz-name"
-                  required
-                  placeholder="e.g., Colombo Threads Apparel"
-                  value={regName}
-                  onChange={(e) => setRegName(e.target.value)}
-                />
-              </div>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <KeyRound className="h-5 w-5" />
+                Join an Existing Company
+              </CardTitle>
+              <CardDescription>
+                Are you a dispatch or order-confirmation staff member? Enter the Company Join
+                Code from your Business Manager.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleJoinByCode} className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="join-code">Company Join Code *</Label>
+                  <Input
+                    id="join-code"
+                    required
+                    placeholder="e.g., COD-A7K9P2"
+                    value={joinCode}
+                    onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                    className="font-mono uppercase"
+                  />
+                </div>
+                <Button type="submit" size="lg" className="w-full" disabled={joining}>
+                  {joining ? "Joining Company..." : "Join Company"}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="biz-brn">
-                  Business Registration No. (BRN) or Instagram / Website Link *
-                </Label>
-                <Input
-                  id="biz-brn"
-                  required
-                  placeholder="e.g., PV00234891 or https://instagram.com/yourshop"
-                  value={regBrnOrUrl}
-                  onChange={(e) => setRegBrnOrUrl(e.target.value)}
-                />
-              </div>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Building2 className="h-5 w-5" />
+                Register a New Shop
+              </CardTitle>
+              <CardDescription>
+                Own or manage an online store? Submit your details once for admin approval.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleRegister} className="space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="biz-name">Shop / Business Name *</Label>
+                  <Input
+                    id="biz-name"
+                    required
+                    placeholder="e.g., Colombo Threads Apparel"
+                    value={regName}
+                    onChange={(e) => setRegName(e.target.value)}
+                  />
+                </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="biz-phone">Business Contact Number *</Label>
-                <Input
-                  id="biz-phone"
-                  required
-                  placeholder="e.g., 077 200 1111"
-                  value={regContactPhone}
-                  onChange={(e) => setRegContactPhone(e.target.value)}
-                />
-              </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="biz-brn">
+                    Business Registration No. (BRN) or Instagram / Website Link *
+                  </Label>
+                  <Input
+                    id="biz-brn"
+                    required
+                    placeholder="e.g., PV00234891 or https://instagram.com/yourshop"
+                    value={regBrnOrUrl}
+                    onChange={(e) => setRegBrnOrUrl(e.target.value)}
+                  />
+                </div>
 
-              <Button type="submit" size="lg" disabled={registering}>
-                {registering ? "Submitting..." : "Submit for Approval"}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+                <div className="space-y-1.5">
+                  <Label htmlFor="biz-phone">Business Contact Number *</Label>
+                  <Input
+                    id="biz-phone"
+                    required
+                    placeholder="e.g., 077 200 1111"
+                    value={regContactPhone}
+                    onChange={(e) => setRegContactPhone(e.target.value)}
+                  />
+                </div>
+
+                <Button type="submit" size="lg" className="w-full" disabled={registering}>
+                  {registering ? "Submitting..." : "Submit Shop for Approval"}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
       </div>
     );
   }
@@ -459,47 +535,89 @@ export default function MyBusinessPage() {
           </Card>
 
           {isManager && (
-            <Card className="lg:col-span-2">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <UserPlus className="h-5 w-5" />
-                  Onboard New Staff
-                </CardTitle>
-                <CardDescription>
-                  Add a dispatch or order-confirmation staff member so they can check
-                  customer risk scores.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleOnboardStaff} className="space-y-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="staff-name">Staff Full Name *</Label>
-                    <Input
-                      id="staff-name"
-                      required
-                      placeholder="e.g., Nuwan Perera"
-                      value={staffName}
-                      onChange={(e) => setStaffName(e.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="staff-email">Staff Email Address *</Label>
-                    <Input
-                      id="staff-email"
-                      type="email"
-                      required
-                      placeholder="e.g., nuwan@yourshop.lk"
-                      value={staffEmail}
-                      onChange={(e) => setStaffEmail(e.target.value)}
-                    />
-                  </div>
-                  <Button type="submit" className="w-full" disabled={addingStaff}>
-                    <UserPlus className="h-4 w-4" />
-                    {addingStaff ? "Onboarding..." : "Onboard Staff Member"}
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
+            <div className="space-y-4 lg:col-span-2">
+              {business.joinCode && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-base">
+                      <KeyRound className="h-4 w-4" />
+                      Company Join Code
+                    </CardTitle>
+                    <CardDescription>
+                      Share this code with your staff so they can join {business.name} right
+                      after signing up.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex items-center justify-between gap-2 rounded-md border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+                      <span className="font-mono text-base font-semibold tracking-wider text-slate-900">
+                        {business.joinCode}
+                      </span>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleCopyJoinCode(business.joinCode!)}
+                      >
+                        {copiedCode ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-emerald-600" />
+                            Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5" />
+                            Copy
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <UserPlus className="h-5 w-5" />
+                    Onboard New Staff
+                  </CardTitle>
+                  <CardDescription>
+                    Or directly add a staff member by email so they are linked automatically
+                    when they sign in.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <form onSubmit={handleOnboardStaff} className="space-y-4">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="staff-name">Staff Full Name *</Label>
+                      <Input
+                        id="staff-name"
+                        required
+                        placeholder="e.g., Nuwan Perera"
+                        value={staffName}
+                        onChange={(e) => setStaffName(e.target.value)}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="staff-email">Staff Email Address *</Label>
+                      <Input
+                        id="staff-email"
+                        type="email"
+                        required
+                        placeholder="e.g., nuwan@yourshop.lk"
+                        value={staffEmail}
+                        onChange={(e) => setStaffEmail(e.target.value)}
+                      />
+                    </div>
+                    <Button type="submit" className="w-full" disabled={addingStaff}>
+                      <UserPlus className="h-4 w-4" />
+                      {addingStaff ? "Onboarding..." : "Onboard Staff Member"}
+                    </Button>
+                  </form>
+                </CardContent>
+              </Card>
+            </div>
           )}
         </div>
       )}
