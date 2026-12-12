@@ -129,9 +129,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <UserButton />
             ) : (
               <Link
-                href="/login"
+                href={isClerkMode ? "/sign-in" : "/login"}
                 aria-label="Sign in"
-                title="Sign in or switch account"
+                title="Sign in"
                 className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-900"
               >
                 <LogIn className="h-4 w-4" />

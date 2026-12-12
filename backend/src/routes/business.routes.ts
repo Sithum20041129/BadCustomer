@@ -3,6 +3,7 @@ import { Router } from "express";
 import { z } from "zod";
 import {
   getMyBusiness,
+  joinBusinessByCode,
   linkStaffMember,
   registerBusiness,
   removeStaffMember,
@@ -44,11 +45,22 @@ const staffIdParamSchema = z.object({
   userId: z.string().trim().min(1),
 });
 
+const joinBusinessSchema = z.object({
+  joinCode: z.string().trim().min(4, "Company join code is required").max(32),
+});
+
 businessRouter.post(
   "/",
   requireAuth,
   validateRequest({ body: registerBusinessSchema }),
   registerBusiness
+);
+
+businessRouter.post(
+  "/join",
+  requireAuth,
+  validateRequest({ body: joinBusinessSchema }),
+  joinBusinessByCode
 );
 
 businessRouter.get("/me", requireAuth, getMyBusiness);

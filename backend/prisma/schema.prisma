@@ -1,5 +1,6 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
 }
 
 datasource db {
@@ -54,6 +55,7 @@ model Business {
   name             String
   brnOrUrl         String
   contactPhone     String
+  joinCode         String?          @unique
   status           BusinessStatus   @default(PENDING)
   dailyLookupLimit Int              @default(100)
   users            User[]

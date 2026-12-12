@@ -6,12 +6,14 @@ export class BusinessRepository {
     name: string;
     brnOrUrl: string;
     contactPhone: string;
+    joinCode: string;
   }): Promise<Business> {
     return prisma.business.create({
       data: {
         name: data.name,
         brnOrUrl: data.brnOrUrl,
         contactPhone: data.contactPhone,
+        joinCode: data.joinCode,
         status: BusinessStatus.PENDING,
       },
     });
@@ -20,6 +22,19 @@ export class BusinessRepository {
   async findById(id: string): Promise<Business | null> {
     return prisma.business.findUnique({
       where: { id },
+    });
+  }
+
+  async findByJoinCode(joinCode: string): Promise<Business | null> {
+    return prisma.business.findUnique({
+      where: { joinCode: joinCode.trim().toUpperCase() },
+    });
+  }
+
+  async setJoinCode(id: string, joinCode: string): Promise<Business> {
+    return prisma.business.update({
+      where: { id },
+      data: { joinCode },
     });
   }
 

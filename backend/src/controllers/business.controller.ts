@@ -40,6 +40,19 @@ export async function updateMyBusiness(
   }
 }
 
+export async function joinBusinessByCode(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const business = await businessService.joinBusinessByCode(req.currentUser!, req.body);
+    res.status(200).json({ business });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function linkStaffMember(
   req: Request,
   res: Response,

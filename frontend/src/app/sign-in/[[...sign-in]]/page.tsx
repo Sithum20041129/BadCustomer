@@ -12,8 +12,8 @@ export default function SignInPage() {
 
   if (IS_CLERK_ENABLED) {
     return (
-      <div className="flex min-h-[70vh] items-center justify-center">
-        <SignIn />
+      <div className="flex min-h-[75vh] items-center justify-center py-8">
+        <SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" />
       </div>
     );
   }
