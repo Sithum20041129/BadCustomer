@@ -17,22 +17,13 @@ export const businessRouter = Router();
 
 const registerBusinessSchema = z.object({
   name: z.string().trim().min(2, "Business name must be at least 2 characters").max(120),
-  brnOrUrl: z
-    .string()
-    .trim()
-    .min(3, "Provide a valid BRN or Storefront/Social URL")
-    .max(255),
+  brnOrUrl: z.string().trim().max(255).optional().default(""),
   contactPhone: z.string().trim().min(7, "Contact phone is required").max(30),
 });
 
 const updateBusinessSchema = z.object({
   name: z.string().trim().min(2, "Business name must be at least 2 characters").max(120).optional(),
-  brnOrUrl: z
-    .string()
-    .trim()
-    .min(3, "Provide a valid BRN or Storefront/Social URL")
-    .max(255)
-    .optional(),
+  brnOrUrl: z.string().trim().max(255).optional(),
   contactPhone: z.string().trim().min(7, "Contact phone is required").max(30).optional(),
 });
 

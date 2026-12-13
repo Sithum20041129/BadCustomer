@@ -31,7 +31,7 @@ import {
 type AdminTab = "businesses" | "reports" | "settings";
 
 function AdminDashboardContent() {
-  const { currentUser, getAuthContext } = useAppAuth();
+  const { isLoaded, isSignedIn, currentUser, getAuthContext } = useAppAuth();
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab");
   const activeTab: AdminTab =
@@ -90,8 +90,9 @@ function AdminDashboardContent() {
   }, [getAuthContext]);
 
   useEffect(() => {
+    if (!isLoaded || !isSignedIn) return;
     void loadAdminData();
-  }, [loadAdminData, currentUser?.clerkUserId]);
+  }, [isLoaded, isSignedIn, loadAdminData, currentUser?.clerkUserId]);
 
   async function handleBusinessUpdate(
     biz: Business,

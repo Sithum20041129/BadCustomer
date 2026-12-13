@@ -229,13 +229,13 @@ async function enforceDailyLookupQuota(c: Context<WorkerEnv>, next: Next) {
 // Validation Schemas
 const registerBusinessSchema = z.object({
   name: z.string().trim().min(2).max(120),
-  brnOrUrl: z.string().trim().min(3).max(255),
+  brnOrUrl: z.string().trim().max(255).optional().default(""),
   contactPhone: z.string().trim().min(7).max(30),
 });
 
 const updateBusinessSchema = z.object({
   name: z.string().trim().min(2).max(120).optional(),
-  brnOrUrl: z.string().trim().min(3).max(255).optional(),
+  brnOrUrl: z.string().trim().max(255).optional(),
   contactPhone: z.string().trim().min(7).max(30).optional(),
 });
 
@@ -253,14 +253,16 @@ const presignSchema = z.object({
 });
 
 const createReportSchema = z.object({
+  customerName: z.string().trim().min(2).max(120),
   customerPhone: z.string().trim().min(7).max(30),
-  customerName: z.string().trim().max(120).optional(),
+  customerNic: z.string().trim().max(30).optional(),
+  customerEmail: z.string().trim().email().max(160).optional(),
+  addressLine1: z.string().trim().min(1).max(150),
+  addressApartment: z.string().trim().max(100).optional(),
+  addressStreet: z.string().trim().min(2).max(150),
   deliveryCity: z.string().trim().min(2).max(100),
-  courierName: z.string().trim().min(2).max(80),
-  trackingNumber: z.string().trim().min(3).max(80),
-  orderValue: z.coerce.number().positive(),
+  postalCode: z.string().trim().min(2).max(30),
   reason: z.nativeEnum(RejectionReason),
-  proofImageUrl: z.string().trim().url(),
 });
 
 const lookupSchema = z.object({

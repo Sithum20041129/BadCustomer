@@ -21,7 +21,7 @@ export class BusinessService {
     user: AuthenticatedUser,
     input: {
       name: string;
-      brnOrUrl: string;
+      brnOrUrl?: string;
       contactPhone: string;
     }
   ) {
@@ -41,7 +41,7 @@ export class BusinessService {
 
     const business = await businessRepository.create({
       name: input.name.trim(),
-      brnOrUrl: input.brnOrUrl.trim(),
+      brnOrUrl: (input.brnOrUrl ?? "").trim(),
       contactPhone: normalizedContactPhone,
       joinCode: generateJoinCode(),
     });

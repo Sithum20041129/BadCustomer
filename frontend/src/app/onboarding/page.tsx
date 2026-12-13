@@ -37,7 +37,7 @@ type BusinessTab = "staff" | "reports" | "settings";
 
 export default function MyBusinessPage() {
   const router = useRouter();
-  const { currentUser, getAuthContext, refreshUser } = useAppAuth();
+  const { isLoaded, isSignedIn, currentUser, getAuthContext, refreshUser } = useAppAuth();
   const [business, setBusiness] = useState<Business | null>(null);
   const [reports, setReports] = useState<IncidentReportItem[]>([]);
   const [activeTab, setActiveTab] = useState<BusinessTab>("staff");
@@ -109,12 +109,13 @@ export default function MyBusinessPage() {
   }, [getAuthContext]);
 
   useEffect(() => {
+    if (!isLoaded || !isSignedIn) return;
     if (currentUser?.role === "SUPER_ADMIN") {
       router.replace("/admin?tab=businesses");
       return;
     }
     void loadBusinessData();
-  }, [loadBusinessData, currentUser?.clerkUserId, currentUser?.role, router]);
+  }, [isLoaded, isSignedIn, loadBusinessData, currentUser?.clerkUserId, currentUser?.role, router]);
 
   async function handleJoinByCode(e: FormEvent) {
     e.preventDefault();
@@ -340,11 +341,11 @@ export default function MyBusinessPage() {
 
                 <div className="space-y-1.5">
                   <Label htmlFor="biz-brn">
-                    Business Registration No. (BRN) or Instagram / Website Link *
+                    Business Registration No. (BRN) or Instagram / Website Link{" "}
+                    <span className="font-normal text-slate-400">(optional)</span>
                   </Label>
                   <Input
                     id="biz-brn"
-                    required
                     placeholder="e.g., PV00234891 or https://instagram.com/yourshop"
                     value={regBrnOrUrl}
                     onChange={(e) => setRegBrnOrUrl(e.target.value)}
@@ -754,10 +755,12 @@ export default function MyBusinessPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="set-brn">BRN or Storefront / Social Link</Label>
+                  <Label htmlFor="set-brn">
+                    BRN or Storefront / Social Link{" "}
+                    <span className="font-normal text-slate-400">(optional)</span>
+                  </Label>
                   <Input
                     id="set-brn"
-                    required
                     disabled={!isManager}
                     value={editBrnOrUrl}
                     onChange={(e) => setEditBrnOrUrl(e.target.value)}
@@ -886,11 +889,11 @@ export default function MyBusinessPage() {
 
               <div className="space-y-1.5">
                 <Label htmlFor="modal-biz-brn">
-                  BRN or Instagram / Website Link *
+                  BRN or Instagram / Website Link{" "}
+                  <span className="font-normal text-slate-400">(optional)</span>
                 </Label>
                 <Input
                   id="modal-biz-brn"
-                  required
                   placeholder="e.g., PV00987654 or https://instagram.com/newshop"
                   value={regBrnOrUrl}
                   onChange={(e) => setRegBrnOrUrl(e.target.value)}
