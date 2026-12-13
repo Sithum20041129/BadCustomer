@@ -144,7 +144,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               href={isAdmin ? "/admin?tab=businesses" : "/"}
               className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-extrabold tracking-wider text-[#111827] uppercase shadow-sm transition-transform hover:scale-[1.02]"
             >
-              <ShieldCheck className="h-4 w-4 text-[#DE4E00]" />
+              <ShieldCheck className="h-4 w-4 text-[#0F4C3A]" />
               BAD CUSTOMER
             </Link>
 

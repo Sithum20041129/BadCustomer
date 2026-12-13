@@ -121,14 +121,19 @@ export default function HomePage() {
 
   return (
     <div ref={pageRef}>
-      {/* Full-Bleed Vibrant Hero Section */}
+      {/* Full-Bleed Shaded Dark Green Hero Section */}
       <section
         ref={heroRef}
-        className="relative flex min-h-[680px] flex-col justify-between overflow-hidden bg-[#DE4E00] pt-28 text-white sm:pt-32 lg:min-h-[760px]"
+        className="relative flex min-h-[680px] flex-col justify-between overflow-hidden bg-gradient-to-b from-[#093426] via-[#0F4C3A] to-[#06241B] pt-28 text-white sm:pt-32 lg:min-h-[760px]"
       >
+        {/* Subtle radial depth highlight */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-1/4 h-[460px] w-[720px] -translate-x-1/2 rounded-full bg-[#10B981]/15 blur-3xl"
+        />
         {/* Top Centered Copy Stack & Square CTA Buttons */}
-        <div className="relative z-20 mx-auto w-full max-w-5xl px-4 text-center sm:px-6">
-          <h1 className="hero-stagger font-display-serif mx-auto max-w-5xl text-4xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-6xl lg:text-[4.25rem]">
+        <div className="relative pt-7 z-20 mx-auto w-full max-w-5xl px-4 text-center sm:px-6">
+          <h1 className="hero-stagger font-display-serif mx-auto max-w-5xl text-6xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-6xl lg:text-[4.25rem]">
             Some customers love shopping. <br />
             Others just love{" "}
             <span className="relative inline-block text-[#FDE047]">
@@ -160,9 +165,9 @@ export default function HomePage() {
           </h1>
 
           {/* Subheadline complementing the editorial serif header */}
-          <p className="hero-stagger mx-auto mt-7 max-w-3xl text-base font-semibold leading-relaxed tracking-normal text-[#111827] sm:text-xl lg:text-[1.35rem]">
+          <p className="hero-stagger mx-auto mt-7 max-w-3xl text-base font-medium leading-relaxed tracking-normal text-[#D1FAE5]/95 sm:text-xl lg:text-[1.35rem]">
             We help online stores dodge serial COD refusers before the package even
-            leaves the warehouse. Search a buyer, get an instant bad percentage{" "}
+            leaves your store. Search a buyer, get an instant bad percentage{" "}
       
             score, and keep your margins safe.
           </p>
@@ -171,7 +176,7 @@ export default function HomePage() {
           <div className="hero-stagger mt-7 flex flex-wrap items-center justify-center gap-4">
             <Link
               href="/lookup"
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-6 text-sm font-bold text-white shadow-[0_10px_24px_rgba(17,24,39,0.18)] transition-all hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#DE4E00]"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-6 text-sm font-bold text-white shadow-[0_10px_24px_rgba(0,0,0,0.28)] transition-all hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F4C3A]"
             >
               <SearchCheck className="h-4 w-4" />
               Run a Risk Check
@@ -181,7 +186,7 @@ export default function HomePage() {
               className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-white px-6 text-sm font-bold text-[#111827] shadow-[0_10px_24px_rgba(17,24,39,0.14)] transition-all hover:bg-[#F3F4F6]"
             >
               <FileWarning className="h-4 w-4 text-[#FF5A5F]" />
-              Report an RTO
+              Report a Customer
             </Link>
           </div>
 
@@ -216,7 +221,7 @@ export default function HomePage() {
               ref={deliveryRef}
               src="/images/delivery_guy_cropped.png"
               alt="Delivery rider holding a Cash on Delivery parcel"
-              className="block h-[210px] w-auto max-w-none select-none object-contain object-bottom drop-shadow-[0_18px_24px_rgba(67,20,7,0.45)] will-change-transform sm:h-[300px] lg:h-[380px]"
+              className="block h-[210px] w-auto max-w-none select-none object-contain object-bottom drop-shadow-[0_18px_24px_rgba(3,20,14,0.65)] will-change-transform sm:h-[300px] lg:h-[380px]"
             />
           </div>
           <div ref={customerWrapRef} className="absolute bottom-0 right-0">
@@ -224,7 +229,7 @@ export default function HomePage() {
               ref={customerRef}
               src="/images/customer_cropped.png"
               alt="Customer refusing the Cash on Delivery order at the doorstep"
-              className="block h-[195px] w-auto max-w-none select-none object-contain object-bottom drop-shadow-[0_18px_24px_rgba(67,20,7,0.45)] will-change-transform sm:h-[280px] lg:h-[350px]"
+              className="block h-[195px] w-auto max-w-none select-none object-contain object-bottom drop-shadow-[0_18px_24px_rgba(3,20,14,0.65)] will-change-transform sm:h-[280px] lg:h-[350px]"
             />
           </div>
         </div>
@@ -242,7 +247,7 @@ export default function HomePage() {
         {/* Editorial Split: How It Works + Live Score Preview */}
         <section className="reveal-section grid items-center gap-12 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-6">
-            <p className="font-mono-tabular text-xs font-bold tracking-widest text-[#DE4E00] uppercase">
+            <p className="font-mono-tabular text-xs font-bold tracking-widest text-[#0F4C3A] uppercase">
               How It Works
             </p>
             <h2 className="font-display-serif text-3xl font-extrabold leading-[1.12] tracking-tight text-[#111827] sm:text-4xl">
@@ -251,7 +256,7 @@ export default function HomePage() {
 
             <div className="divide-y divide-[#E5E7EB] border-y border-[#E5E7EB]">
               <div className="flex items-start gap-4 py-5">
-                <span className="font-mono-tabular pt-0.5 text-sm font-bold text-[#DE4E00]">
+                <span className="font-mono-tabular pt-0.5 text-sm font-bold text-[#0F4C3A]">
                   01
                 </span>
                 <div>
@@ -266,7 +271,7 @@ export default function HomePage() {
               </div>
 
               <div className="flex items-start gap-4 py-5">
-                <span className="font-mono-tabular pt-0.5 text-sm font-bold text-[#DE4E00]">
+                <span className="font-mono-tabular pt-0.5 text-sm font-bold text-[#0F4C3A]">
                   02
                 </span>
                 <div>
@@ -281,7 +286,7 @@ export default function HomePage() {
               </div>
 
               <div className="flex items-start gap-4 py-5">
-                <span className="font-mono-tabular pt-0.5 text-sm font-bold text-[#DE4E00]">
+                <span className="font-mono-tabular pt-0.5 text-sm font-bold text-[#0F4C3A]">
                   03
                 </span>
                 <div>
@@ -377,7 +382,7 @@ export default function HomePage() {
         <section className="reveal-section relative overflow-hidden rounded-2xl bg-[#111827] p-8 text-white sm:p-12">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#DE4E00]/25 blur-3xl"
+            className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#10B981]/20 blur-3xl"
           />
 
           <div className="relative flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
@@ -404,7 +409,7 @@ export default function HomePage() {
               </Link>
               <Link
                 href="/reports"
-                className="inline-flex h-12 items-center gap-2 rounded-lg bg-[#DE4E00] px-5 text-sm font-bold text-white transition-colors hover:bg-[#C64500]"
+                className="inline-flex h-12 items-center gap-2 rounded-lg bg-[#0F4C3A] px-5 text-sm font-bold text-white transition-colors hover:bg-[#0B3B2B]"
               >
                 <FileWarning className="h-4 w-4" />
                 Report an RTO
