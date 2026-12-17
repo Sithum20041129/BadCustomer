@@ -20,16 +20,39 @@ export class CustomerProfileRepository {
   }
 
   async upsertByPhoneHash(phoneHash: string, lastKnownCity?: string): Promise<CustomerProfile> {
-    return prisma.customerProfile.upsert({
+    const existing = await prisma.customerProfile.findUnique({
       where: { phoneHash },
-      create: {
-        phoneHash,
-        lastKnownCity: lastKnownCity ?? null,
-      },
-      update: {
-        ...(lastKnownCity ? { lastKnownCity } : {}),
-      },
     });
+
+    if (existing) {
+      if (lastKnownCity) {
+        return prisma.customerProfile.update({
+          where: { id: existing.id },
+          data: { lastKnownCity },
+        });
+      }
+      return existing;
+    }
+
+    try {
+      return await prisma.customerProfile.create({
+        data: {
+          phoneHash,
+          lastKnownCity: lastKnownCity ?? null,
+        },
+      });
+    } catch (err) {
+      if (
+        typeof err === "object" &&
+        err !== null &&
+        "code" in err &&
+        (err as { code?: string }).code === "P2002"
+      ) {
+        const raced = await prisma.customerProfile.findUnique({ where: { phoneHash } });
+        if (raced) return raced;
+      }
+      throw err;
+    }
   }
 
   async findVerifiedReportsForCustomer(

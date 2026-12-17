@@ -112,17 +112,20 @@ export class IncidentReportRepository {
     id: string,
     data: { status: ReportStatus; adminNote?: string | null }
   ) {
-    return prisma.incidentReport.update({
+    await prisma.incidentReport.update({
       where: { id },
       data: {
         status: data.status,
         ...(data.adminNote !== undefined ? { adminNote: data.adminNote } : {}),
       },
+    });
+    return (await prisma.incidentReport.findUnique({
+      where: { id },
       include: {
         business: { select: { id: true, name: true } },
         customerProfile: true,
       },
-    });
+    }))!;
   }
 }
 

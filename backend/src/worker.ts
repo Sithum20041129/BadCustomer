@@ -1,5 +1,5 @@
 import { createClerkClient, verifyToken } from "@clerk/backend";
-import { PrismaNeon } from "@prisma/adapter-neon";
+import { PrismaNeonHttp } from "@prisma/adapter-neon";
 import { BusinessStatus, PrismaClient, RejectionReason, ReportStatus, UserRole } from "@prisma/client";
 import { PrismaClient as WasmPrismaClient } from "@prisma/client/wasm";
 import { Context, Hono, Next } from "hono";
@@ -45,11 +45,11 @@ type WorkerEnv = {
 
 const app = new Hono<WorkerEnv>();
 
-// 1. Sync Cloudflare Worker env bindings + isolate a fresh WASM Neon Prisma client per request via AsyncLocalStorage
+// 1. Sync Cloudflare Worker env bindings + isolate a fresh stateless WASM Neon HTTP Prisma client per request
 app.use("*", async (c, next) => {
   syncWorkerEnv(c.env as unknown as Record<string, unknown>);
   if (c.env?.DATABASE_URL) {
-    const adapter = new PrismaNeon({ connectionString: c.env.DATABASE_URL });
+    const adapter = new PrismaNeonHttp(c.env.DATABASE_URL, {});
     const requestClient = new WasmPrismaClient({ adapter }) as unknown as PrismaClient;
     return runWithPrismaClient(requestClient, () => next());
   }

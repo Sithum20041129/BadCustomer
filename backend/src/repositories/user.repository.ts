@@ -34,10 +34,8 @@ export class UserRepository {
   }
 
   /**
-   * Syncs a Clerk user into PostgreSQL.
-   * - If a user already exists with `clerkUserId`, updates email/name (and elevates to SUPER_ADMIN if listed).
-   * - If a pre-onboarded staff member or seeded user exists with the same `email`, links their `clerkUserId`
-   *   so they keep their assigned role and business without a unique-email conflict.
+   * Syncs a Clerk user into PostgreSQL using transaction-free single queries
+   * (compatible with Neon HTTP mode on Cloudflare Workers).
    */
   async upsertFromClerk(params: {
     clerkUserId: string;
@@ -52,15 +50,15 @@ export class UserRepository {
     });
 
     if (existingByClerkId) {
-      return prisma.user.update({
+      await prisma.user.update({
         where: { id: existingByClerkId.id },
         data: {
           email: normalizedEmail,
           ...(params.name !== undefined ? { name: params.name } : {}),
           ...(shouldBeSuperAdmin ? { role: UserRole.SUPER_ADMIN } : {}),
         },
-        include: { business: true },
       });
+      return (await this.findById(existingByClerkId.id))!;
     }
 
     const existingByEmail = await prisma.user.findUnique({
@@ -68,29 +66,28 @@ export class UserRepository {
     });
 
     if (existingByEmail) {
-      return prisma.user.update({
+      await prisma.user.update({
         where: { id: existingByEmail.id },
         data: {
           clerkUserId: params.clerkUserId,
           ...(params.name ? { name: params.name } : {}),
           ...(shouldBeSuperAdmin ? { role: UserRole.SUPER_ADMIN } : {}),
         },
-        include: { business: true },
       });
+      return (await this.findById(existingByEmail.id))!;
     }
 
     try {
-      return await prisma.user.create({
+      const created = await prisma.user.create({
         data: {
           clerkUserId: params.clerkUserId,
           email: normalizedEmail,
           name: params.name ?? null,
           role: shouldBeSuperAdmin ? UserRole.SUPER_ADMIN : UserRole.BUSINESS_OWNER,
         },
-        include: { business: true },
       });
+      return { ...created, business: null };
     } catch (err) {
-      // Handle concurrent first-request race condition (e.g., /auth/me + /businesses/me firing simultaneously)
       if (
         typeof err === "object" &&
         err !== null &&
@@ -98,14 +95,8 @@ export class UserRepository {
         (err as { code?: string }).code === "P2002"
       ) {
         const raced =
-          (await prisma.user.findUnique({
-            where: { clerkUserId: params.clerkUserId },
-            include: { business: true },
-          })) ??
-          (await prisma.user.findUnique({
-            where: { email: normalizedEmail },
-            include: { business: true },
-          }));
+          (await this.findByClerkUserId(params.clerkUserId)) ??
+          (await this.findByEmail(normalizedEmail));
         if (raced) return raced;
       }
       throw err;
@@ -117,11 +108,11 @@ export class UserRepository {
     businessId: string,
     role: UserRole
   ): Promise<AuthenticatedUser> {
-    return prisma.user.update({
+    await prisma.user.update({
       where: { id: userId },
       data: { businessId, role },
-      include: { business: true },
     });
+    return (await this.findById(userId))!;
   }
 
   async createStaffForBusiness(params: {
@@ -130,7 +121,7 @@ export class UserRepository {
     name?: string | null;
     businessId: string;
   }): Promise<AuthenticatedUser> {
-    return prisma.user.create({
+    const created = await prisma.user.create({
       data: {
         clerkUserId: params.clerkUserId,
         email: params.email.toLowerCase(),
@@ -138,8 +129,8 @@ export class UserRepository {
         role: UserRole.BUSINESS_STAFF,
         businessId: params.businessId,
       },
-      include: { business: true },
     });
+    return (await this.findById(created.id))!;
   }
 
   async detachFromBusiness(userId: string): Promise<User> {
