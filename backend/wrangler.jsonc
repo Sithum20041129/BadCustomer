@@ -4,6 +4,9 @@
   "main": "src/worker.ts",
   "compatibility_date": "2025-03-01",
   "compatibility_flags": ["nodejs_compat"],
+  "alias": {
+    "@prisma/client/wasm": "./node_modules/.prisma/client/wasm.js"
+  },
   "vars": {
     "NODE_ENV": "production",
     "STORAGE_PROVIDER": "s3",

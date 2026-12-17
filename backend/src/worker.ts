@@ -1,9 +1,11 @@
 import { createClerkClient, verifyToken } from "@clerk/backend";
-import { BusinessStatus, RejectionReason, ReportStatus, UserRole } from "@prisma/client";
+import { PrismaNeonHttp } from "@prisma/adapter-neon";
+import { BusinessStatus, PrismaClient, RejectionReason, ReportStatus, UserRole } from "@prisma/client";
+import { PrismaClient as WasmPrismaClient } from "@prisma/client/wasm";
 import { Context, Hono, Next } from "hono";
 import { z, ZodError } from "zod";
 import { env, syncWorkerEnv } from "./config/env";
-import { initWorkerPrisma } from "./config/prisma";
+import { setActivePrismaClient } from "./config/prisma";
 import { AppError } from "./middlewares/errorHandler";
 import { getNextUtcDayStart, getUtcDayStart } from "./utils/date";
 import { auditLogRepository } from "./repositories/auditLog.repository";
@@ -43,11 +45,12 @@ type WorkerEnv = {
 
 const app = new Hono<WorkerEnv>();
 
-// 1. Sync Cloudflare Worker env bindings + initialize Neon Prisma adapter per request
+// 1. Sync Cloudflare Worker env bindings + initialize WASM Neon HTTP Prisma client per request
 app.use("*", async (c, next) => {
   syncWorkerEnv(c.env as unknown as Record<string, unknown>);
   if (c.env?.DATABASE_URL) {
-    initWorkerPrisma(c.env.DATABASE_URL);
+    const adapter = new PrismaNeonHttp(c.env.DATABASE_URL, {});
+    setActivePrismaClient(new WasmPrismaClient({ adapter }) as unknown as PrismaClient);
   }
   await next();
 });
