@@ -79,15 +79,37 @@ export class UserRepository {
       });
     }
 
-    return prisma.user.create({
-      data: {
-        clerkUserId: params.clerkUserId,
-        email: normalizedEmail,
-        name: params.name ?? null,
-        role: shouldBeSuperAdmin ? UserRole.SUPER_ADMIN : UserRole.BUSINESS_OWNER,
-      },
-      include: { business: true },
-    });
+    try {
+      return await prisma.user.create({
+        data: {
+          clerkUserId: params.clerkUserId,
+          email: normalizedEmail,
+          name: params.name ?? null,
+          role: shouldBeSuperAdmin ? UserRole.SUPER_ADMIN : UserRole.BUSINESS_OWNER,
+        },
+        include: { business: true },
+      });
+    } catch (err) {
+      // Handle concurrent first-request race condition (e.g., /auth/me + /businesses/me firing simultaneously)
+      if (
+        typeof err === "object" &&
+        err !== null &&
+        "code" in err &&
+        (err as { code?: string }).code === "P2002"
+      ) {
+        const raced =
+          (await prisma.user.findUnique({
+            where: { clerkUserId: params.clerkUserId },
+            include: { business: true },
+          })) ??
+          (await prisma.user.findUnique({
+            where: { email: normalizedEmail },
+            include: { business: true },
+          }));
+        if (raced) return raced;
+      }
+      throw err;
+    }
   }
 
   async attachToBusiness(

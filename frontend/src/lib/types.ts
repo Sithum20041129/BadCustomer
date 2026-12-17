@@ -30,6 +30,14 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   BUSINESS_STAFF: "Staff Member",
 };
 
+export function getUserRoleLabel(
+  user: Pick<CurrentUser, "role" | "businessId">
+): string {
+  if (user.role === "SUPER_ADMIN") return ROLE_LABELS.SUPER_ADMIN;
+  if (!user.businessId) return "Platform Member";
+  return ROLE_LABELS[user.role];
+}
+
 export const BUSINESS_STATUS_LABELS: Record<BusinessStatus, string> = {
   PENDING: "Waiting for Approval",
   VERIFIED: "Verified Shop",

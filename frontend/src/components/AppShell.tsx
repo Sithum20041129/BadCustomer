@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { UserButton } from "@clerk/nextjs";
 import {
   Building2,
@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { useAppAuth } from "@/components/AuthProvider";
 import { Badge } from "@/components/ui/badge";
-import { BUSINESS_STATUS_LABELS, ROLE_LABELS } from "@/lib/types";
+import { BUSINESS_STATUS_LABELS, getUserRoleLabel } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const BUSINESS_NAV_ITEMS = [
@@ -35,11 +35,13 @@ const ADMIN_NAV_ITEMS = [
 
 function NavLinks({
   role,
+  hasCompany = true,
   mobile = false,
   heroMode = false,
   onNavigate,
 }: {
   role?: string;
+  hasCompany?: boolean;
   mobile?: boolean;
   heroMode?: boolean;
   onNavigate?: () => void;
@@ -51,7 +53,9 @@ function NavLinks({
   const isStaff = role === "BUSINESS_STAFF";
   const items = isAdmin
     ? ADMIN_NAV_ITEMS
-    : BUSINESS_NAV_ITEMS.map((item) =>
+    : BUSINESS_NAV_ITEMS.filter(
+        (item) => hasCompany || item.href === "/" || item.href === "/onboarding"
+      ).map((item) =>
         item.href === "/onboarding" && isStaff ? { ...item, label: "Company" } : item
       );
 
@@ -123,8 +127,10 @@ function NavLinks({
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { isClerkMode, isSignedIn, currentUser } = useAppAuth();
+  const router = useRouter();
+  const { isClerkMode, isLoaded, isSignedIn, loadingUser, currentUser } = useAppAuth();
   const isAdmin = currentUser?.role === "SUPER_ADMIN";
+  const hasCompany = !isSignedIn || isAdmin || Boolean(currentUser?.businessId);
   const businessStatus = currentUser?.business?.status;
   const isHomeHero = pathname === "/";
 
@@ -133,6 +139,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [pathname]);
+
+  // Enforce company membership: signed-in non-admin users without a company
+  // cannot access protected app routes (/lookup, /reports, /admin) until they
+  // join an existing company or create a new one on /onboarding.
+  useEffect(() => {
+    if (!isLoaded || !isSignedIn || loadingUser || !currentUser) return;
+    if (currentUser.role === "SUPER_ADMIN") return;
+    if (currentUser.businessId) return;
+
+    const requiresCompany =
+      pathname.startsWith("/lookup") ||
+      pathname.startsWith("/reports") ||
+      pathname.startsWith("/admin");
+
+    if (requiresCompany) {
+      router.replace("/onboarding?requireCompany=1");
+    }
+  }, [isLoaded, isSignedIn, loadingUser, currentUser, pathname, router]);
 
   if (isHomeHero) {
     return (
@@ -150,7 +174,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
             <nav className="hidden items-center gap-1 rounded-full bg-black/25 p-1.5 backdrop-blur-md md:flex">
               <Suspense fallback={null}>
-                <NavLinks role={currentUser?.role} heroMode />
+                <NavLinks role={currentUser?.role} hasCompany={hasCompany} heroMode />
               </Suspense>
             </nav>
 
@@ -205,6 +229,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Suspense fallback={null}>
                   <NavLinks
                     role={currentUser?.role}
+                    hasCompany={hasCompany}
                     mobile
                     onNavigate={() => setMobileMenuOpen(false)}
                   />
@@ -253,14 +278,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           <nav className="hidden items-center justify-center gap-1 justify-self-center md:flex">
             <Suspense fallback={null}>
-              <NavLinks role={currentUser?.role} />
+              <NavLinks role={currentUser?.role} hasCompany={hasCompany} />
             </Suspense>
           </nav>
 
           <div className="flex items-center justify-end gap-2.5 justify-self-end">
             {currentUser?.role && (
               <Badge variant="info" className="hidden sm:inline-flex">
-                {ROLE_LABELS[currentUser.role]}
+                {getUserRoleLabel(currentUser)}
               </Badge>
             )}
             {businessStatus && (

@@ -87,7 +87,7 @@ export default function ReportsPage() {
         }),
       });
 
-      setSuccess("Report submitted! Our review team will verify it shortly.");
+      setSuccess("Report submitted! Customer risk score has been updated immediately.");
       setCustomerName("");
       setCustomerPhone("");
       setCustomerNic("");
@@ -112,8 +112,8 @@ export default function ReportsPage() {
           Report a Refused COD Order
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Enter the customer&apos;s name, phone number, and delivery address. Once
-          confirmed, other shops will be warned before shipping.
+          Enter the customer&apos;s name, phone number, and delivery address. Their risk
+          score will be updated immediately to warn other shops.
         </p>
       </div>
 

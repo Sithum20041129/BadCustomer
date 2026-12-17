@@ -30,7 +30,7 @@ export class IncidentReportRepository {
         deliveryCity: data.deliveryCity,
         postalCode: data.postalCode ?? null,
         reason: data.reason,
-        status: ReportStatus.PENDING,
+        status: ReportStatus.VERIFIED,
       },
     });
   }

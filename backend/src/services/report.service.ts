@@ -6,6 +6,7 @@ import { AuthenticatedUser } from "../types/express";
 import { normalizeEmail, normalizeNic } from "../utils/normalize";
 import { hashPhoneNumber } from "../utils/hash";
 import { normalizePhoneToE164 } from "../utils/phone";
+import { riskScoreService } from "./riskScore.service";
 
 export interface CreateIncidentReportInput {
   customerPhone: string;
@@ -48,6 +49,9 @@ export class ReportService {
       postalCode: input.postalCode.trim(),
       reason: input.reason,
     });
+
+    // Recalculate customer risk profile immediately since reports are auto-verified
+    await riskScoreService.recalculateForCustomer(customerProfile.id);
 
     return {
       id: report.id,

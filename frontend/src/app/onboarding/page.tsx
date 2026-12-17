@@ -162,9 +162,7 @@ export default function MyBusinessPage() {
           contactPhone: regContactPhone,
         }),
       });
-      setSuccess(
-        "New business submitted! Our team will review your details and approve it soon."
-      );
+      setSuccess("Shop registered! Your business is active and ready to use.");
       setRegName("");
       setRegBrnOrUrl("");
       setRegContactPhone("");
@@ -323,7 +321,8 @@ export default function MyBusinessPage() {
                 Register a New Shop
               </CardTitle>
               <CardDescription>
-                Own or manage an online store? Submit your details once for admin approval.
+                Own or manage an online store? Register your shop to start checking customers
+                and onboarding staff right away.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -364,7 +363,7 @@ export default function MyBusinessPage() {
                 </div>
 
                 <Button type="submit" size="lg" className="w-full" disabled={registering}>
-                  {registering ? "Submitting..." : "Submit Shop for Approval"}
+                  {registering ? "Registering..." : "Register Shop"}
                 </Button>
               </form>
             </CardContent>
@@ -872,8 +871,7 @@ export default function MyBusinessPage() {
 
             <form onSubmit={handleRegister} className="space-y-4 p-6">
               <p className="text-xs text-slate-500">
-                Submit details for your additional store. It will be sent to our admin team
-                for approval while your current shop stays active.
+                Add details for your additional store. It will be activated immediately.
               </p>
 
               <div className="space-y-1.5">

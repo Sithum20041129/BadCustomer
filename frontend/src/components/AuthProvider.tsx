@@ -158,8 +158,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         publishableKey={CLERK_PUBLISHABLE_KEY}
         signInUrl="/sign-in"
         signUpUrl="/sign-up"
-        signInFallbackRedirectUrl="/"
-        signUpFallbackRedirectUrl="/"
+        signInFallbackRedirectUrl="/onboarding"
+        signUpFallbackRedirectUrl="/onboarding"
       >
         <ClerkAuthBridge>{children}</ClerkAuthBridge>
       </ClerkProvider>

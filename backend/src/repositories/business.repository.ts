@@ -14,7 +14,7 @@ export class BusinessRepository {
         brnOrUrl: data.brnOrUrl,
         contactPhone: data.contactPhone,
         joinCode: data.joinCode,
-        status: BusinessStatus.PENDING,
+        status: BusinessStatus.VERIFIED,
       },
     });
   }

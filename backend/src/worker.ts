@@ -1,11 +1,11 @@
 import { createClerkClient, verifyToken } from "@clerk/backend";
-import { PrismaNeonHttp } from "@prisma/adapter-neon";
+import { PrismaNeon } from "@prisma/adapter-neon";
 import { BusinessStatus, PrismaClient, RejectionReason, ReportStatus, UserRole } from "@prisma/client";
 import { PrismaClient as WasmPrismaClient } from "@prisma/client/wasm";
 import { Context, Hono, Next } from "hono";
 import { z, ZodError } from "zod";
 import { env, syncWorkerEnv } from "./config/env";
-import { setActivePrismaClient } from "./config/prisma";
+import { runWithPrismaClient } from "./config/prisma";
 import { AppError } from "./middlewares/errorHandler";
 import { getNextUtcDayStart, getUtcDayStart } from "./utils/date";
 import { auditLogRepository } from "./repositories/auditLog.repository";
@@ -45,14 +45,15 @@ type WorkerEnv = {
 
 const app = new Hono<WorkerEnv>();
 
-// 1. Sync Cloudflare Worker env bindings + initialize WASM Neon HTTP Prisma client per request
+// 1. Sync Cloudflare Worker env bindings + isolate a fresh WASM Neon Prisma client per request via AsyncLocalStorage
 app.use("*", async (c, next) => {
   syncWorkerEnv(c.env as unknown as Record<string, unknown>);
   if (c.env?.DATABASE_URL) {
-    const adapter = new PrismaNeonHttp(c.env.DATABASE_URL, {});
-    setActivePrismaClient(new WasmPrismaClient({ adapter }) as unknown as PrismaClient);
+    const adapter = new PrismaNeon({ connectionString: c.env.DATABASE_URL });
+    const requestClient = new WasmPrismaClient({ adapter }) as unknown as PrismaClient;
+    return runWithPrismaClient(requestClient, () => next());
   }
-  await next();
+  return next();
 });
 
 // 2. CORS
@@ -313,6 +314,29 @@ v1.get("/health", (c) =>
   })
 );
 
+v1.get("/health/db", async (c) => {
+  try {
+    const count = await userRepository.findByEmail("admin@badcustomer.lk");
+    return c.json({
+      status: "ok",
+      dbConnected: true,
+      hasSeedUser: Boolean(count),
+      hasDatabaseUrl: Boolean(c.env?.DATABASE_URL),
+    });
+  } catch (err) {
+    return c.json(
+      {
+        status: "error",
+        dbConnected: false,
+        hasDatabaseUrl: Boolean(c.env?.DATABASE_URL),
+        errorName: err instanceof Error ? err.name : typeof err,
+        errorMessage: err instanceof Error ? err.message : String(err),
+      },
+      500
+    );
+  }
+});
+
 v1.post("/webhooks/clerk", async (c) => {
   const rawBody = await c.req.text();
   const result = await webhookService.handleClerkWebhook(rawBody, {
@@ -566,16 +590,14 @@ app.onError((err, c) => {
   }
 
   console.error("Unhandled Worker error:", err);
+  const rawMessage = err instanceof Error ? err.message : String(err);
+  const safeMessage = rawMessage.replace(/postgresql:\/\/[^\s"']+/gi, "postgresql://[redacted]");
   return c.json(
     {
       error: {
         code: "INTERNAL_SERVER_ERROR",
-        message:
-          env.NODE_ENV === "production"
-            ? "An unexpected error occurred"
-            : err instanceof Error
-              ? err.message
-              : "An unexpected error occurred",
+        name: err instanceof Error ? err.name : "Error",
+        message: safeMessage || "An unexpected error occurred",
       },
     },
     500
