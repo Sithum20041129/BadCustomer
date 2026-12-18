@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import { apiRequest } from "@/lib/api";
+import { readCache, writeCache } from "@/lib/cache";
 import { REJECTION_REASON_LABELS, type MaskedRiskResult } from "@/lib/types";
 
 interface LookupHistoryResponse {
@@ -24,7 +25,7 @@ interface LookupHistoryResponse {
 }
 
 export default function LookupPage() {
-  const { currentUser, getAuthContext } = useAppAuth();
+  const { isLoaded, isSignedIn, cacheScope, getAuthContext } = useAppAuth();
   const [phone, setPhone] = useState("");
   const [nic, setNic] = useState("");
   const [email, setEmail] = useState("");
@@ -35,19 +36,33 @@ export default function LookupPage() {
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<LookupHistoryResponse | null>(null);
 
-  const loadHistory = useCallback(async () => {
-    try {
-      const auth = await getAuthContext();
-      const data = await apiRequest<LookupHistoryResponse>("/lookup/history", { auth });
-      setHistory(data);
-    } catch {
-      setHistory(null);
-    }
-  }, [getAuthContext]);
+  const loadHistory = useCallback(
+    async (options?: { force?: boolean }) => {
+      const cached = readCache<LookupHistoryResponse>(cacheScope, "lookup_history");
+      if (cached) {
+        setHistory(cached.data);
+        if (cached.isFresh && !options?.force) {
+          return;
+        }
+      }
+      try {
+        const auth = await getAuthContext();
+        const data = await apiRequest<LookupHistoryResponse>("/lookup/history", { auth });
+        setHistory(data);
+        writeCache(cacheScope, "lookup_history", data);
+      } catch {
+        if (!cached) {
+          setHistory(null);
+        }
+      }
+    },
+    [cacheScope, getAuthContext]
+  );
 
   useEffect(() => {
+    if (!isLoaded || !isSignedIn) return;
     void loadHistory();
-  }, [loadHistory, currentUser?.clerkUserId]);
+  }, [isLoaded, isSignedIn, loadHistory, cacheScope]);
 
   async function handleLookup(e: FormEvent) {
     e.preventDefault();
@@ -67,7 +82,7 @@ export default function LookupPage() {
         }),
       });
       setResult(data);
-      await loadHistory();
+      await loadHistory({ force: true });
     } catch (err) {
       setResult(null);
       setError(err instanceof Error ? err.message : "Could not check this phone number.");

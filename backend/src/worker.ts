@@ -192,11 +192,11 @@ async function requireVerifiedBusiness(c: Context<WorkerEnv>, next: Next) {
       "You must register a business before accessing this resource"
     );
   }
-  if (user.business.status !== BusinessStatus.VERIFIED) {
+  if (user.business.status === BusinessStatus.SUSPENDED) {
     throw new AppError(
       403,
-      "BUSINESS_NOT_VERIFIED",
-      `Business status is ${user.business.status}. Only VERIFIED businesses may access this endpoint.`
+      "BUSINESS_SUSPENDED",
+      "Your business account is currently suspended."
     );
   }
   await next();

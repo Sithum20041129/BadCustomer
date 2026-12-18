@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import { apiRequest } from "@/lib/api";
+import { readCache, writeCache } from "@/lib/cache";
 import {
   BUSINESS_STATUS_LABELS,
   REJECTION_REASON_LABELS,
@@ -37,7 +38,8 @@ type BusinessTab = "staff" | "reports" | "settings";
 
 export default function MyBusinessPage() {
   const router = useRouter();
-  const { isLoaded, isSignedIn, currentUser, getAuthContext, refreshUser } = useAppAuth();
+  const { isLoaded, isSignedIn, cacheScope, currentUser, getAuthContext, refreshUser } =
+    useAppAuth();
   const [business, setBusiness] = useState<Business | null>(null);
   const [reports, setReports] = useState<IncidentReportItem[]>([]);
   const [activeTab, setActiveTab] = useState<BusinessTab>("staff");
@@ -72,41 +74,70 @@ export default function MyBusinessPage() {
   const isManager =
     currentUser?.role === "BUSINESS_OWNER" || currentUser?.role === "SUPER_ADMIN";
 
-  const loadBusinessData = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const auth = await getAuthContext();
-      const bizRes = await apiRequest<{ business: Business | null }>("/businesses/me", {
-        auth,
-      });
-      setBusiness(bizRes.business);
+  const loadBusinessData = useCallback(
+    async (options?: { force?: boolean }) => {
+      const cached = readCache<{ business: Business | null; reports: IncidentReportItem[] }>(
+        cacheScope,
+        "business_dashboard"
+      );
 
-      if (bizRes.business) {
-        setEditName(bizRes.business.name);
-        setEditBrnOrUrl(bizRes.business.brnOrUrl);
-        setEditContactPhone(bizRes.business.contactPhone);
-
-        if (bizRes.business.status === "VERIFIED") {
-          try {
-            const repRes = await apiRequest<{ items: IncidentReportItem[] }>(
-              "/reports?limit=50",
-              { auth }
-            );
-            setReports(repRes.items);
-          } catch {
-            setReports([]);
-          }
-        } else {
-          setReports([]);
+      if (cached) {
+        setBusiness(cached.data.business);
+        setReports(cached.data.reports);
+        if (cached.data.business) {
+          setEditName(cached.data.business.name);
+          setEditBrnOrUrl(cached.data.business.brnOrUrl);
+          setEditContactPhone(cached.data.business.contactPhone);
         }
+        setLoading(false);
+        if (cached.isFresh && !options?.force) {
+          return;
+        }
+      } else {
+        setLoading(true);
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load your business details.");
-    } finally {
-      setLoading(false);
-    }
-  }, [getAuthContext]);
+
+      setError(null);
+      try {
+        const auth = await getAuthContext();
+        const bizRes = await apiRequest<{ business: Business | null }>("/businesses/me", {
+          auth,
+        });
+        setBusiness(bizRes.business);
+
+        let loadedReports: IncidentReportItem[] = [];
+        if (bizRes.business) {
+          setEditName(bizRes.business.name);
+          setEditBrnOrUrl(bizRes.business.brnOrUrl);
+          setEditContactPhone(bizRes.business.contactPhone);
+
+          if (bizRes.business.status === "VERIFIED") {
+            try {
+              const repRes = await apiRequest<{ items: IncidentReportItem[] }>(
+                "/reports?limit=50",
+                { auth }
+              );
+              loadedReports = repRes.items;
+            } catch {
+              loadedReports = [];
+            }
+          }
+        }
+        setReports(loadedReports);
+        writeCache(cacheScope, "business_dashboard", {
+          business: bizRes.business,
+          reports: loadedReports,
+        });
+      } catch (err) {
+        if (!cached) {
+          setError(err instanceof Error ? err.message : "Could not load your business details.");
+        }
+      } finally {
+        setLoading(false);
+      }
+    },
+    [cacheScope, getAuthContext]
+  );
 
   useEffect(() => {
     if (!isLoaded || !isSignedIn) return;
@@ -115,7 +146,7 @@ export default function MyBusinessPage() {
       return;
     }
     void loadBusinessData();
-  }, [isLoaded, isSignedIn, loadBusinessData, currentUser?.clerkUserId, currentUser?.role, router]);
+  }, [isLoaded, isSignedIn, loadBusinessData, cacheScope, currentUser?.role, router]);
 
   async function handleJoinByCode(e: FormEvent) {
     e.preventDefault();
@@ -131,8 +162,8 @@ export default function MyBusinessPage() {
       });
       setSuccess(`Welcome! You have joined ${res.business.name} as a Staff Member.`);
       setJoinCode("");
-      await refreshUser();
-      await loadBusinessData();
+      await refreshUser({ force: true });
+      await loadBusinessData({ force: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not join company with that code.");
     } finally {
@@ -167,8 +198,8 @@ export default function MyBusinessPage() {
       setRegBrnOrUrl("");
       setRegContactPhone("");
       setShowAddBusinessModal(false);
-      await refreshUser();
-      await loadBusinessData();
+      await refreshUser({ force: true });
+      await loadBusinessData({ force: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not register your business.");
     } finally {
@@ -194,7 +225,7 @@ export default function MyBusinessPage() {
       setSuccess(`Onboarded ${staffName.trim() || staffEmail.trim()} as a Staff Member.`);
       setStaffName("");
       setStaffEmail("");
-      await loadBusinessData();
+      await loadBusinessData({ force: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not onboard staff member.");
     } finally {
@@ -213,7 +244,7 @@ export default function MyBusinessPage() {
         auth,
       });
       setSuccess(`Removed ${label} from your team.`);
-      await loadBusinessData();
+      await loadBusinessData({ force: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not remove staff member.");
     } finally {
@@ -238,8 +269,8 @@ export default function MyBusinessPage() {
         }),
       });
       setSuccess("Business settings saved.");
-      await refreshUser();
-      await loadBusinessData();
+      await refreshUser({ force: true });
+      await loadBusinessData({ force: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save business settings.");
     } finally {

@@ -65,6 +65,9 @@ export class BusinessService {
     if (!business.joinCode) {
       business = await businessRepository.setJoinCode(business.id, generateJoinCode());
     }
+    if (business.status === "PENDING") {
+      business = await businessRepository.updateStatus(business.id, "VERIFIED");
+    }
 
     const staff = await userRepository.listByBusinessId(user.businessId);
     return {

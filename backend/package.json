@@ -6,14 +6,15 @@
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "dev:cf": "wrangler dev",
-    "deploy:cf": "wrangler deploy",
+    "dev:cf": "node scripts/patch-prisma-cf.cjs && wrangler dev",
+    "deploy:cf": "node scripts/patch-prisma-cf.cjs && wrangler deploy",
+    "postinstall": "node scripts/patch-prisma-cf.cjs",
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "prisma:generate": "prisma generate",
+    "prisma:generate": "prisma generate && node scripts/patch-prisma-cf.cjs",
     "prisma:validate": "prisma validate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "tsx prisma/seed.ts"

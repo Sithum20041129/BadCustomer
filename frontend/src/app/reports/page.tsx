@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/input";
 import { apiRequest } from "@/lib/api";
+import { readCache, removeCache, writeCache } from "@/lib/cache";
 import {
   REJECTION_REASON_LABELS,
   REPORT_STATUS_LABELS,
@@ -29,7 +30,7 @@ function formatReportAddress(report: IncidentReportItem): string {
 }
 
 export default function ReportsPage() {
-  const { currentUser, getAuthContext } = useAppAuth();
+  const { isLoaded, isSignedIn, cacheScope, getAuthContext } = useAppAuth();
 
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -47,19 +48,33 @@ export default function ReportsPage() {
   const [success, setSuccess] = useState<string | null>(null);
   const [reports, setReports] = useState<IncidentReportItem[]>([]);
 
-  const loadReports = useCallback(async () => {
-    try {
-      const auth = await getAuthContext();
-      const data = await apiRequest<{ items: IncidentReportItem[] }>("/reports", { auth });
-      setReports(data.items);
-    } catch {
-      setReports([]);
-    }
-  }, [getAuthContext]);
+  const loadReports = useCallback(
+    async (options?: { force?: boolean }) => {
+      const cached = readCache<IncidentReportItem[]>(cacheScope, "business_reports");
+      if (cached) {
+        setReports(cached.data);
+        if (cached.isFresh && !options?.force) {
+          return;
+        }
+      }
+      try {
+        const auth = await getAuthContext();
+        const data = await apiRequest<{ items: IncidentReportItem[] }>("/reports", { auth });
+        setReports(data.items);
+        writeCache(cacheScope, "business_reports", data.items);
+      } catch {
+        if (!cached) {
+          setReports([]);
+        }
+      }
+    },
+    [cacheScope, getAuthContext]
+  );
 
   useEffect(() => {
+    if (!isLoaded || !isSignedIn) return;
     void loadReports();
-  }, [loadReports, currentUser?.clerkUserId]);
+  }, [isLoaded, isSignedIn, loadReports, cacheScope]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -97,7 +112,8 @@ export default function ReportsPage() {
       setAddressStreet("");
       setDeliveryCity("");
       setPostalCode("");
-      await loadReports();
+      removeCache(cacheScope, "business_dashboard");
+      await loadReports({ force: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not submit your report.");
     } finally {

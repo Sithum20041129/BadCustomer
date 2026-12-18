@@ -3,6 +3,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { ClerkProvider, useAuth } from "@clerk/nextjs";
 import { apiRequest, type ApiAuthContext } from "@/lib/api";
+import { clearAllAppCache, readCache, writeCache } from "@/lib/cache";
 import type { CurrentUser } from "@/lib/types";
 
 const CLERK_PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "";
@@ -13,13 +14,14 @@ interface AppAuthContextValue {
   isClerkMode: boolean;
   isLoaded: boolean;
   isSignedIn: boolean;
+  cacheScope: string | null;
   currentUser: CurrentUser | null;
   loadingUser: boolean;
   userError: string | null;
   devClerkUserId: string;
   setDevClerkUserId: (id: string) => void;
   getAuthContext: () => Promise<ApiAuthContext>;
-  refreshUser: () => Promise<void>;
+  refreshUser: (options?: { force?: boolean }) => Promise<void>;
 }
 
 const AppAuthContext = createContext<AppAuthContextValue | null>(null);
@@ -34,7 +36,7 @@ export const DEV_PERSONAS = [
 ];
 
 function ClerkAuthBridge({ children }: { children: React.ReactNode }) {
-  const { isLoaded, isSignedIn, getToken } = useAuth();
+  const { isLoaded, isSignedIn, userId, getToken } = useAuth();
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [loadingUser, setLoadingUser] = useState(false);
   const [userError, setUserError] = useState<string | null>(null);
@@ -44,31 +46,47 @@ function ClerkAuthBridge({ children }: { children: React.ReactNode }) {
     return { token };
   }, [getToken]);
 
-  const refreshUser = useCallback(async () => {
-    if (!isSignedIn) {
-      setCurrentUser(null);
-      return;
-    }
-    setLoadingUser(true);
-    setUserError(null);
-    try {
-      const auth = await getAuthContext();
-      const data = await apiRequest<{ user: CurrentUser }>("/auth/me", { auth });
-      setCurrentUser(data.user);
-    } catch (err) {
-      setUserError(err instanceof Error ? err.message : "Failed to load user profile");
-    } finally {
-      setLoadingUser(false);
-    }
-  }, [getAuthContext, isSignedIn]);
+  const refreshUser = useCallback(
+    async (options?: { force?: boolean }) => {
+      if (!isSignedIn || !userId) {
+        setCurrentUser(null);
+        return;
+      }
+
+      const cached = readCache<CurrentUser>(userId, "current_user");
+      if (cached) {
+        setCurrentUser(cached.data);
+        if (cached.isFresh && !options?.force) {
+          return;
+        }
+      }
+
+      setLoadingUser(!cached);
+      setUserError(null);
+      try {
+        const auth = await getAuthContext();
+        const data = await apiRequest<{ user: CurrentUser }>("/auth/me", { auth });
+        setCurrentUser(data.user);
+        writeCache(userId, "current_user", data.user);
+      } catch (err) {
+        if (!cached) {
+          setUserError(err instanceof Error ? err.message : "Failed to load user profile");
+        }
+      } finally {
+        setLoadingUser(false);
+      }
+    },
+    [getAuthContext, isSignedIn, userId]
+  );
 
   useEffect(() => {
-    if (isLoaded && isSignedIn) {
+    if (isLoaded && isSignedIn && userId) {
       void refreshUser();
     } else if (isLoaded && !isSignedIn) {
       setCurrentUser(null);
+      clearAllAppCache();
     }
-  }, [isLoaded, isSignedIn, refreshUser]);
+  }, [isLoaded, isSignedIn, userId, refreshUser]);
 
   return (
     <AppAuthContext.Provider
@@ -76,6 +94,7 @@ function ClerkAuthBridge({ children }: { children: React.ReactNode }) {
         isClerkMode: true,
         isLoaded,
         isSignedIn: Boolean(isSignedIn),
+        cacheScope: userId ?? null,
         currentUser,
         loadingUser,
         userError,
@@ -104,6 +123,7 @@ function DevAuthBridge({ children }: { children: React.ReactNode }) {
   }, []);
 
   const setDevClerkUserId = useCallback((id: string) => {
+    clearAllAppCache();
     setDevClerkUserIdState(id);
     window.localStorage.setItem("badcustomer_dev_user", id);
   }, []);
@@ -112,20 +132,34 @@ function DevAuthBridge({ children }: { children: React.ReactNode }) {
     return { devClerkUserId };
   }, [devClerkUserId]);
 
-  const refreshUser = useCallback(async () => {
-    setLoadingUser(true);
-    setUserError(null);
-    try {
-      const auth = await getAuthContext();
-      const data = await apiRequest<{ user: CurrentUser }>("/auth/me", { auth });
-      setCurrentUser(data.user);
-    } catch (err) {
-      setCurrentUser(null);
-      setUserError(err instanceof Error ? err.message : "Unable to reach backend API");
-    } finally {
-      setLoadingUser(false);
-    }
-  }, [getAuthContext]);
+  const refreshUser = useCallback(
+    async (options?: { force?: boolean }) => {
+      const cached = readCache<CurrentUser>(devClerkUserId, "current_user");
+      if (cached) {
+        setCurrentUser(cached.data);
+        if (cached.isFresh && !options?.force) {
+          return;
+        }
+      }
+
+      setLoadingUser(!cached);
+      setUserError(null);
+      try {
+        const auth = await getAuthContext();
+        const data = await apiRequest<{ user: CurrentUser }>("/auth/me", { auth });
+        setCurrentUser(data.user);
+        writeCache(devClerkUserId, "current_user", data.user);
+      } catch (err) {
+        if (!cached) {
+          setCurrentUser(null);
+          setUserError(err instanceof Error ? err.message : "Unable to reach backend API");
+        }
+      } finally {
+        setLoadingUser(false);
+      }
+    },
+    [devClerkUserId, getAuthContext]
+  );
 
   useEffect(() => {
     void refreshUser();
@@ -137,6 +171,7 @@ function DevAuthBridge({ children }: { children: React.ReactNode }) {
         isClerkMode: false,
         isLoaded: true,
         isSignedIn: true,
+        cacheScope: devClerkUserId,
         currentUser,
         loadingUser,
         userError,

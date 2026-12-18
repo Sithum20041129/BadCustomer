@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import { apiRequest } from "@/lib/api";
+import { readCache, writeCache } from "@/lib/cache";
 import {
   BUSINESS_STATUS_LABELS,
   REJECTION_REASON_LABELS,
@@ -31,7 +32,7 @@ import {
 type AdminTab = "businesses" | "reports" | "settings";
 
 function AdminDashboardContent() {
-  const { isLoaded, isSignedIn, currentUser, getAuthContext } = useAppAuth();
+  const { isLoaded, isSignedIn, cacheScope, getAuthContext } = useAppAuth();
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab");
   const activeTab: AdminTab =
@@ -57,42 +58,77 @@ function AdminDashboardContent() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const loadAdminData = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const auth = await getAuthContext();
-      const [ovRes, bizRes, repRes, reasonRes] = await Promise.all([
-        apiRequest<AdminOverview>("/admin/overview", { auth }),
-        apiRequest<{ items: Business[] }>("/admin/businesses?limit=100", { auth }),
-        apiRequest<{ items: IncidentReportItem[] }>("/admin/reports?limit=100", { auth }),
-        apiRequest<{ items: ReportReasonOption[] }>("/admin/settings/reasons", { auth }),
-      ]);
-      setOverview(ovRes);
-      setBusinesses(bizRes.items);
-      setReports(repRes.items);
-      setReasons(reasonRes.items);
+  const loadAdminData = useCallback(
+    async (options?: { force?: boolean }) => {
+      const cached = readCache<{
+        overview: AdminOverview;
+        businesses: Business[];
+        reports: IncidentReportItem[];
+        reasons: ReportReasonOption[];
+      }>(cacheScope, "admin_dashboard");
 
-      const initialLimits: Record<string, string> = {};
-      for (const biz of bizRes.items) {
-        initialLimits[biz.id] = String(biz.dailyLookupLimit);
+      if (cached) {
+        setOverview(cached.data.overview);
+        setBusinesses(cached.data.businesses);
+        setReports(cached.data.reports);
+        setReasons(cached.data.reasons);
+        const initialLimits: Record<string, string> = {};
+        for (const biz of cached.data.businesses) {
+          initialLimits[biz.id] = String(biz.dailyLookupLimit);
+        }
+        setLimitEdits(initialLimits);
+        setLoading(false);
+        if (cached.isFresh && !options?.force) {
+          return;
+        }
+      } else {
+        setLoading(true);
       }
-      setLimitEdits(initialLimits);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Only Platform Admins can access this dashboard."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [getAuthContext]);
+
+      setError(null);
+      try {
+        const auth = await getAuthContext();
+        const [ovRes, bizRes, repRes, reasonRes] = await Promise.all([
+          apiRequest<AdminOverview>("/admin/overview", { auth }),
+          apiRequest<{ items: Business[] }>("/admin/businesses?limit=100", { auth }),
+          apiRequest<{ items: IncidentReportItem[] }>("/admin/reports?limit=100", { auth }),
+          apiRequest<{ items: ReportReasonOption[] }>("/admin/settings/reasons", { auth }),
+        ]);
+        setOverview(ovRes);
+        setBusinesses(bizRes.items);
+        setReports(repRes.items);
+        setReasons(reasonRes.items);
+
+        const initialLimits: Record<string, string> = {};
+        for (const biz of bizRes.items) {
+          initialLimits[biz.id] = String(biz.dailyLookupLimit);
+        }
+        setLimitEdits(initialLimits);
+        writeCache(cacheScope, "admin_dashboard", {
+          overview: ovRes,
+          businesses: bizRes.items,
+          reports: repRes.items,
+          reasons: reasonRes.items,
+        });
+      } catch (err) {
+        if (!cached) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "Only Platform Admins can access this dashboard."
+          );
+        }
+      } finally {
+        setLoading(false);
+      }
+    },
+    [cacheScope, getAuthContext]
+  );
 
   useEffect(() => {
     if (!isLoaded || !isSignedIn) return;
     void loadAdminData();
-  }, [isLoaded, isSignedIn, loadAdminData, currentUser?.clerkUserId]);
+  }, [isLoaded, isSignedIn, loadAdminData, cacheScope]);
 
   async function handleBusinessUpdate(
     biz: Business,
@@ -116,7 +152,7 @@ function AdminDashboardContent() {
           ? `Updated ${biz.name} daily check limit to ${customLimit}/day.`
           : `${biz.name} is now "${BUSINESS_STATUS_LABELS[status]}".`
       );
-      await loadAdminData();
+      await loadAdminData({ force: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update shop.");
     }
@@ -144,7 +180,7 @@ function AdminDashboardContent() {
         ? ` Customer risk score updated to ${res.recalculatedRisk.riskScore}/100 (${res.recalculatedRisk.riskTier}).`
         : "";
       setNotice(`Report marked "${REPORT_STATUS_LABELS[status]}".${scoreMsg}`);
-      await loadAdminData();
+      await loadAdminData({ force: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update report.");
     }
@@ -170,7 +206,7 @@ function AdminDashboardContent() {
       setNewReasonLabel("");
       setNewReasonDescription("");
       setNewReasonWeight("20");
-      await loadAdminData();
+      await loadAdminData({ force: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not add report reason.");
     } finally {
@@ -191,7 +227,7 @@ function AdminDashboardContent() {
       setNotice(
         `"${reason.label}" is now ${!reason.isActive ? "active" : "disabled"}.`
       );
-      await loadAdminData();
+      await loadAdminData({ force: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update report reason.");
     }
@@ -207,7 +243,7 @@ function AdminDashboardContent() {
         auth,
       });
       setNotice(`Removed custom report reason "${reason.label}".`);
-      await loadAdminData();
+      await loadAdminData({ force: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not remove report reason.");
     }
