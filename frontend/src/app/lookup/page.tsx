@@ -1,9 +1,8 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle2, Lock, Search, ShieldAlert } from "lucide-react";
+import { Lock, Search } from "lucide-react";
 import { useAppAuth } from "@/components/AuthProvider";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
@@ -76,39 +75,9 @@ export default function LookupPage() {
     }
   }
 
-  const tierInfo =
-    result?.riskTier === "HIGH"
-      ? {
-          badge: "danger" as const,
-          bar: "bg-rose-600",
-          panel: "border-rose-300 bg-rose-50/70",
-          icon: ShieldAlert,
-          iconColor: "text-rose-700",
-          headline: "High Risk — Ask for Advance Payment",
-          guidance:
-            "This phone number has confirmed Cash-on-Delivery rejections. We recommend asking for a bank transfer or partial deposit before dispatching.",
-        }
-      : result?.riskTier === "MEDIUM"
-        ? {
-            badge: "warning" as const,
-            bar: "bg-amber-500",
-            panel: "border-amber-300 bg-amber-50/70",
-            icon: AlertTriangle,
-            iconColor: "text-amber-700",
-            headline: "Medium Risk — Call Customer to Confirm",
-            guidance:
-              "Some delivery issues were reported in the past. Call the customer to confirm their address and availability before sending the parcel.",
-          }
-        : {
-            badge: "success" as const,
-            bar: "bg-emerald-600",
-            panel: "border-emerald-300 bg-emerald-50/70",
-            icon: CheckCircle2,
-            iconColor: "text-emerald-700",
-            headline: "Low Risk — Safe to Send COD",
-            guidance:
-              "No major Cash-on-Delivery issues found for this phone number. You can dispatch as usual.",
-          };
+  const pendingCount = result?.metrics?.pending_report_count ?? 0;
+  const hasHistory = Boolean(result?.verifiedReportCount);
+  const needsReview = result?.match_type === "fuzzy_pair";
 
   return (
     <div className="space-y-6">
@@ -214,7 +183,7 @@ export default function LookupPage() {
             <div className="sm:col-span-2">
               <Button type="submit" size="lg" disabled={searching}>
                 <Search className="h-4 w-4" />
-                {searching ? "Checking..." : "Run a Risk Check"}
+                {searching ? "Checking..." : "Check incident history"}
               </Button>
             </div>
           </form>
@@ -234,62 +203,37 @@ export default function LookupPage() {
       </Card>
 
       {result && (
-        <Card className={tierInfo.panel}>
+        <Card>
           <CardHeader>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <tierInfo.icon className={`h-6 w-6 ${tierInfo.iconColor}`} />
-                <CardTitle className="text-xl">{tierInfo.headline}</CardTitle>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {result.identity_match_confidence !== undefined && (
-                  <Badge variant="info" className="font-mono-tabular px-2.5 py-1 text-xs">
-                    Match: {result.identity_match_confidence}% (
-                    {result.match_type === "exact_anchor"
-                      ? `Exact: ${result.matched_on?.join(", ")}`
-                      : result.match_type === "fuzzy_pair"
-                        ? "Fuzzy Name & Address"
-                        : "No History"}
-                    )
-                  </Badge>
-                )}
-                <Badge
-                  variant={tierInfo.badge}
-                  className="font-mono-tabular px-3 py-1 text-sm font-semibold"
-                >
-                  Bad Percentage: {result.bad_percentage ?? result.riskScore}%
-                </Badge>
-              </div>
-            </div>
-            <CardDescription className="pt-1 text-slate-700">
-              {result.reasoning || tierInfo.guidance}
+            <CardTitle className="text-xl">
+              {needsReview ? "Possible history match" : hasHistory ? "Verified incident history" : pendingCount ? "Unverified reports found" : "Insufficient history"}
+            </CardTitle>
+            <CardDescription>
+              {needsReview
+                ? "Similar name and address records need manual confirmation."
+                : hasHistory
+                  ? "Review the reported incidents and confirm the current order details with the buyer."
+                  : pendingCount
+                    ? "Confirm the current order details with the buyer."
+                    : "No incident history matched these details. Follow your usual order confirmation process."}
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6">
-            <div>
-              <div className="mb-1.5 flex justify-between text-xs font-medium text-slate-600">
-                <span>0 (Very Safe)</span>
-                <span>50 (Caution)</span>
-                <span>100 (Very High Risk)</span>
-              </div>
-              <div className="h-3 w-full overflow-hidden rounded-full bg-white/80 ring-1 ring-slate-200">
-                <div
-                  className={`h-full transition-all ${tierInfo.bar}`}
-                  style={{ width: `${Math.max(4, Math.min(100, result.riskScore))}%` }}
-                />
-              </div>
-            </div>
-
+          {pendingCount > 0 && (
+            <CardContent className="text-sm text-slate-700">
+              Pending merchant reports: {pendingCount}
+            </CardContent>
+          )}
+          {hasHistory && !needsReview && (
+          <CardContent>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="rounded-lg border border-slate-200 bg-white p-4">
-                <p className="text-xs text-slate-500">Confirmed Rejections</p>
+                <p className="text-xs text-slate-500">Moderator-verified reports</p>
                 <p className="mt-1 text-2xl font-semibold text-slate-900">
                   {result.verifiedReportCount}
                 </p>
-                <p className="mt-0.5 text-[11px] text-slate-400">Verified with proof</p>
               </div>
               <div className="rounded-lg border border-slate-200 bg-white p-4">
-                <p className="text-xs text-slate-500">Shops Affected</p>
+                <p className="text-xs text-slate-500">Reporting shops</p>
                 <p className="mt-1 text-2xl font-semibold text-slate-900">
                   {result.distinctBusinessCount}
                 </p>
@@ -313,6 +257,7 @@ export default function LookupPage() {
               </div>
             </div>
           </CardContent>
+          )}
         </Card>
       )}
 

@@ -3,7 +3,7 @@ import { BusinessStatus, RejectionReason, ReportStatus, UserRole } from "@prisma
 import { Context, Hono, Next } from "hono";
 import { z, ZodError } from "zod";
 import { env, syncWorkerEnv } from "./config/env";
-import { initWorkerPrisma } from "./config/prisma";
+import { initWorkerPrisma, prisma } from "./config/prisma";
 import { AppError } from "./middlewares/errorHandler";
 import { getNextUtcDayStart, getUtcDayStart } from "./utils/date";
 import { auditLogRepository } from "./repositories/auditLog.repository";
@@ -207,15 +207,15 @@ async function enforceDailyLookupQuota(c: Context<WorkerEnv>, next: Next) {
   const now = new Date();
   const dayStart = getUtcDayStart(now);
   const resetAt = getNextUtcDayStart(now);
-  const usedToday = await auditLogRepository.countLookupsSince(business.id, dayStart);
   const limit = business.dailyLookupLimit;
-  const remaining = Math.max(0, limit - usedToday);
+  const usedToday = await auditLogRepository.reserveLookup(business.id, dayStart, limit);
+  const remaining = usedToday === null ? 0 : Math.max(0, limit - usedToday);
 
   c.header("X-RateLimit-Limit", String(limit));
   c.header("X-RateLimit-Remaining", String(remaining));
   c.header("X-RateLimit-Reset", resetAt.toISOString());
 
-  if (usedToday >= limit) {
+  if (usedToday === null) {
     throw new AppError(
       429,
       "DAILY_LOOKUP_QUOTA_EXCEEDED",
@@ -253,18 +253,30 @@ const presignSchema = z.object({
 });
 
 const createReportSchema = z.object({
+  shipmentReference: z.string().trim().min(3).max(120),
+  deliveryAttemptAt: z.string().datetime().refine((value) => Date.parse(value) <= Date.now(), "Delivery attempt cannot be in the future"),
+  customerName: z.string().trim().min(2).max(120),
   customerPhone: z.string().trim().min(7).max(30),
-  customerName: z.string().trim().max(120).optional(),
+  customerNic: z.string().trim().max(30).optional(),
+  customerEmail: z.string().trim().email().max(160).optional(),
+  addressLine1: z.string().trim().min(1).max(150),
+  addressApartment: z.string().trim().max(100).optional(),
+  addressStreet: z.string().trim().min(2).max(150),
   deliveryCity: z.string().trim().min(2).max(100),
-  courierName: z.string().trim().min(2).max(80),
-  trackingNumber: z.string().trim().min(3).max(80),
-  orderValue: z.coerce.number().positive(),
-  reason: z.nativeEnum(RejectionReason),
-  proofImageUrl: z.string().trim().url(),
+  postalCode: z.string().trim().min(2).max(30),
+  reason: z.enum([
+    RejectionReason.REFUSED_AT_DOORSTEP,
+    RejectionReason.UNREACHABLE_FAKE_NUMBER,
+    RejectionReason.REPEATEDLY_RESCHEDULED,
+  ]),
 });
 
 const lookupSchema = z.object({
   phone: z.string().trim().min(7).max(30),
+  nic: z.string().trim().max(30).optional(),
+  email: z.string().trim().email().max(160).optional(),
+  name: z.string().trim().max(120).optional(),
+  address: z.string().trim().max(300).optional(),
 });
 
 const paginationQuerySchema = z.object({
@@ -307,6 +319,27 @@ v1.get("/health", (c) =>
     timestamp: new Date().toISOString(),
   })
 );
+
+v1.get("/ready", async (c) => {
+  if (env.NODE_ENV === "production" && (
+    !c.env.DATABASE_URL ||
+    !c.env.PHONE_HASH_SECRET ||
+    !c.env.CORS_ORIGIN ||
+    !isClerkConfigured()
+  )) {
+    return c.json({ status: "unavailable" }, 503);
+  }
+
+  try {
+    await Promise.all([
+      prisma.incidentReport.findFirst({ select: { shipmentReference: true, deliveryAttemptAt: true } }),
+      prisma.dailyLookupQuota.findFirst({ select: { used: true } }),
+    ]);
+    return c.json({ status: "ready" });
+  } catch {
+    return c.json({ status: "unavailable" }, 503);
+  }
+});
 
 v1.post("/webhooks/clerk", async (c) => {
   const rawBody = await c.req.text();
@@ -423,7 +456,7 @@ v1.post(
   enforceDailyLookupQuota,
   async (c) => {
     const body = lookupSchema.parse(await c.req.json());
-    const result = await lookupService.lookupCustomerRisk(c.get("currentUser"), body.phone);
+    const result = await lookupService.lookupCustomerRisk(c.get("currentUser"), body);
     return c.json(result);
   }
 );

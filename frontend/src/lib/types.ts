@@ -10,7 +10,7 @@ export type RejectionReason =
 
 export const REJECTION_REASON_LABELS: Record<RejectionReason, string> = {
   REFUSED_AT_DOORSTEP: "Refused order at doorstep",
-  UNREACHABLE_FAKE_NUMBER: "Phone unreachable / fake number",
+  UNREACHABLE_FAKE_NUMBER: "Phone unreachable",
   REPEATEDLY_RESCHEDULED: "Kept rescheduling delivery",
   ABUSIVE_BEHAVIOR: "Rude or abusive to delivery rider",
 };
@@ -114,6 +114,7 @@ export interface MaskedRiskResult {
   risk_tier?: "low" | "moderate" | "high";
   metrics?: {
     total_reported_returns: number;
+    pending_report_count?: number;
     unique_reporting_stores: number;
     most_recent_return_days_ago: number | null;
   };
@@ -121,6 +122,8 @@ export interface MaskedRiskResult {
 }
 
 export interface IncidentReportItem {
+  shipmentReference?: string | null;
+  deliveryAttemptAt?: string | null;
   id: string;
   customerName?: string | null;
   customerNic?: string | null;

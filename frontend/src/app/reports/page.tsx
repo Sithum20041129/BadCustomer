@@ -31,9 +31,10 @@ function formatReportAddress(report: IncidentReportItem): string {
 export default function ReportsPage() {
   const { currentUser, getAuthContext } = useAppAuth();
 
+  const [shipmentReference, setShipmentReference] = useState("");
+  const [deliveryAttemptAt, setDeliveryAttemptAt] = useState("");
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
-  const [customerNic, setCustomerNic] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
   const [addressLine1, setAddressLine1] = useState("");
   const [addressApartment, setAddressApartment] = useState("");
@@ -74,9 +75,10 @@ export default function ReportsPage() {
         method: "POST",
         auth,
         body: JSON.stringify({
+          shipmentReference,
+          deliveryAttemptAt: new Date(deliveryAttemptAt).toISOString(),
           customerName,
           customerPhone,
-          customerNic: customerNic.trim() || undefined,
           customerEmail: customerEmail.trim() || undefined,
           addressLine1,
           addressApartment: addressApartment.trim() || undefined,
@@ -87,10 +89,11 @@ export default function ReportsPage() {
         }),
       });
 
-      setSuccess("Report submitted! Our review team will verify it shortly.");
+      setSuccess("Report submitted. Matching lookups can show it as pending.");
+      setShipmentReference("");
+      setDeliveryAttemptAt("");
       setCustomerName("");
       setCustomerPhone("");
-      setCustomerNic("");
       setCustomerEmail("");
       setAddressLine1("");
       setAddressApartment("");
@@ -138,6 +141,16 @@ export default function ReportsPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="grid gap-5 md:grid-cols-2">
+            <label className="space-y-1 text-sm font-medium">
+              Courier and shipment reference
+              <Input required minLength={3} maxLength={120}
+                value={shipmentReference} onChange={(event) => setShipmentReference(event.target.value)} />
+            </label>
+            <label className="space-y-1 text-sm font-medium">
+              Delivery attempt date and time
+              <Input required type="datetime-local"
+                value={deliveryAttemptAt} onChange={(event) => setDeliveryAttemptAt(event.target.value)} />
+            </label>
             <div className="space-y-1.5">
               <Label htmlFor="rep-name">Customer Name *</Label>
               <Input
@@ -157,19 +170,6 @@ export default function ReportsPage() {
                 placeholder="e.g., 077 123 4567"
                 value={customerPhone}
                 onChange={(e) => setCustomerPhone(e.target.value)}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="rep-nic">
-                NIC Number{" "}
-                <span className="font-normal text-slate-400">(optional)</span>
-              </Label>
-              <Input
-                id="rep-nic"
-                placeholder="e.g., 199512345678 or 951234567V"
-                value={customerNic}
-                onChange={(e) => setCustomerNic(e.target.value)}
               />
             </div>
 

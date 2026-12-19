@@ -6,6 +6,8 @@ export class IncidentReportRepository {
     businessId: string;
     submittedByUserId: string;
     customerProfileId: string;
+    shipmentReference?: string;
+    deliveryAttemptAt?: Date;
     customerName?: string | null;
     customerNic?: string | null;
     customerEmail?: string | null;
@@ -21,6 +23,8 @@ export class IncidentReportRepository {
         businessId: data.businessId,
         submittedByUserId: data.submittedByUserId,
         customerProfileId: data.customerProfileId,
+        shipmentReference: data.shipmentReference,
+        deliveryAttemptAt: data.deliveryAttemptAt,
         customerName: data.customerName ?? null,
         customerNic: data.customerNic ?? null,
         customerEmail: data.customerEmail ?? null,

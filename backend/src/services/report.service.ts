@@ -8,6 +8,8 @@ import { hashPhoneNumber } from "../utils/hash";
 import { normalizePhoneToE164 } from "../utils/phone";
 
 export interface CreateIncidentReportInput {
+  shipmentReference?: string;
+  deliveryAttemptAt?: string;
   customerPhone: string;
   customerName: string;
   customerNic?: string;
@@ -38,6 +40,8 @@ export class ReportService {
       businessId: user.businessId,
       submittedByUserId: user.id,
       customerProfileId: customerProfile.id,
+      shipmentReference: input.shipmentReference?.trim().toUpperCase(),
+      deliveryAttemptAt: input.deliveryAttemptAt ? new Date(input.deliveryAttemptAt) : undefined,
       customerName: input.customerName.trim(),
       customerNic: input.customerNic?.trim() ? normalizeNic(input.customerNic) : null,
       customerEmail: input.customerEmail?.trim() ? normalizeEmail(input.customerEmail) : null,
@@ -51,6 +55,8 @@ export class ReportService {
 
     return {
       id: report.id,
+      shipmentReference: report.shipmentReference,
+      deliveryAttemptAt: report.deliveryAttemptAt,
       customerName: report.customerName,
       customerNic: report.customerNic,
       customerEmail: report.customerEmail,
@@ -79,6 +85,8 @@ export class ReportService {
     return {
       items: items.map((r) => ({
         id: r.id,
+        shipmentReference: r.shipmentReference,
+        deliveryAttemptAt: r.deliveryAttemptAt,
         customerName: r.customerName,
         customerNic: r.customerNic,
         customerEmail: r.customerEmail,

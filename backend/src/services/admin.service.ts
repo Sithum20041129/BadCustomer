@@ -148,6 +148,8 @@ export class AdminService {
         business: r.business,
         submittedByUser: r.submittedByUser,
         customerProfile: r.customerProfile,
+        shipmentReference: r.shipmentReference,
+        deliveryAttemptAt: r.deliveryAttemptAt,
         customerName: r.customerName,
         customerNic: r.customerNic,
         customerEmail: r.customerEmail,
@@ -179,9 +181,14 @@ export class AdminService {
       throw new AppError(404, "REPORT_NOT_FOUND", "Incident report not found");
     }
 
+    const adminNote = input.adminNote?.trim() || existing.adminNote;
+    if (input.status === ReportStatus.VERIFIED && existing.shipmentReference && !adminNote) {
+      throw new AppError(400, "VERIFICATION_NOTE_REQUIRED", "Record the evidence you reviewed before verifying this report.");
+    }
+
     const updatedReport = await incidentReportRepository.updateStatus(reportId, {
       status: input.status,
-      adminNote: input.adminNote,
+      adminNote,
     });
 
     let riskCalculation = null;

@@ -138,3 +138,12 @@ npm run build           # Create production Next.js build
 - **Prisma `P1000` (Authentication failed):** Verify your PostgreSQL username/password in `backend/.env`.
 - **Prisma `P1013` (Invalid database URL / port):** URL-encode special characters in your password (`#` → `%23`, `@` → `%40`).
 - **OneDrive / `.next` cache errors on Windows:** Stop the frontend dev server, delete `frontend/.next` (`Remove-Item -Recurse -Force frontend\.next`), and run `npm run dev` again.
+
+## Staging the COD incident workflow
+
+1. Use a separate PostgreSQL database, Clerk instance, and storage bucket for staging. Run `npx prisma migrate deploy` from `backend` against that staging database before deploying the API. Set the Worker bindings in `backend/wrangler.jsonc` and set `NEXT_PUBLIC_API_BASE_URL` to the deployed API's `/api/v1` URL at frontend build time.
+2. Check `/api/v1/ready`, then sign in as a verified merchant. Submit a report with a courier and shipment reference, retry the same reference, and check that an exact lookup shows it as pending. If a moderator verifies it, record the video or other evidence reviewed. Look up the same order details, a conflicting identity, and a phone with no history. Check that concurrent requests cannot exceed a small daily quota.
+3. Before adding real customer records, agree on carrier evidence standards, access and retention rules, and a buyer correction and dispute process. Give merchants a way to report their actual successful deliveries and returns.
+4. Keep pilot merchants on their ordinary fulfillment workflow while measuring results. Compare flags against actual shipment outcomes and track valid orders flagged, returns flagged, skipped or delayed orders, and net cost per order. The incident history is intended for order confirmation.
+
+Older reports keep their existing dates and status. New reports require a shipment reference and the actual delivery-attempt time. Shipment references are deduplicated within each merchant, and verification notes record what the moderator reviewed.

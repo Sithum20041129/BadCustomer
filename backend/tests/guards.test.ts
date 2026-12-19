@@ -86,7 +86,7 @@ describe("RBAC & Verification Gate middlewares", () => {
 
 describe("enforceDailyLookupQuota middleware", () => {
   it("allows requests under quota and sets rate-limit headers", async () => {
-    vi.spyOn(auditLogRepository, "countLookupsSince").mockResolvedValueOnce(10);
+    vi.spyOn(auditLogRepository, "reserveLookup").mockResolvedValueOnce(10);
 
     const headers: Record<string, string> = {};
     const req = { currentUser: buildMockUser() } as Request;
@@ -105,7 +105,7 @@ describe("enforceDailyLookupQuota middleware", () => {
   });
 
   it("returns 429 Too Many Requests when daily lookup quota is exceeded", async () => {
-    vi.spyOn(auditLogRepository, "countLookupsSince").mockResolvedValueOnce(100);
+    vi.spyOn(auditLogRepository, "reserveLookup").mockResolvedValueOnce(null);
 
     const req = { currentUser: buildMockUser() } as Request;
     const res = { setHeader: vi.fn() } as unknown as Response;

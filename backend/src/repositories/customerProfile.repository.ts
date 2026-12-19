@@ -4,7 +4,7 @@ import { prisma } from "../config/prisma";
 export type RiskCalculationReportRecord = Pick<
   IncidentReport,
   "businessId" | "reason" | "status" | "createdAt"
->;
+> & Partial<Pick<IncidentReport, "deliveryAttemptAt">>;
 
 export class CustomerProfileRepository {
   async findByPhoneHash(phoneHash: string): Promise<CustomerProfile | null> {
@@ -33,27 +33,34 @@ export class CustomerProfileRepository {
   }
 
   async findVerifiedReportsForCustomer(
-    customerProfileId: string
+    customerProfileId: string,
+    includePending = false
   ): Promise<RiskCalculationReportRecord[]> {
     return prisma.incidentReport.findMany({
       where: {
         customerProfileId,
-        status: ReportStatus.VERIFIED,
+        status: includePending
+          ? { in: [ReportStatus.VERIFIED, ReportStatus.PENDING] }
+          : ReportStatus.VERIFIED,
       },
       select: {
         businessId: true,
         reason: true,
         status: true,
         createdAt: true,
+        deliveryAttemptAt: true,
       },
       orderBy: { createdAt: "desc" },
     });
   }
 
-  async findVerifiedReportsWithIdentity(limit: number = 500) {
+  async findVerifiedReportsWithIdentity(phoneHash?: string | null, limit = 500, includePending = false) {
     return prisma.incidentReport.findMany({
       where: {
-        status: ReportStatus.VERIFIED,
+        status: includePending
+          ? { in: [ReportStatus.VERIFIED, ReportStatus.PENDING] }
+          : ReportStatus.VERIFIED,
+        ...(phoneHash ? { customerProfile: { phoneHash } } : {}),
       },
       select: {
         id: true,
@@ -69,6 +76,7 @@ export class CustomerProfileRepository {
         reason: true,
         status: true,
         createdAt: true,
+        deliveryAttemptAt: true,
         customerProfile: {
           select: {
             phoneHash: true,

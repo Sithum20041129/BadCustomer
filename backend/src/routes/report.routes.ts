@@ -14,6 +14,8 @@ export const reportRouter = Router();
 const createReportSchema = z.object({
   customerName: z.string().trim().min(2, "Customer name is required").max(120),
   customerPhone: z.string().trim().min(7, "Customer phone number is required").max(30),
+  shipmentReference: z.string().trim().min(3).max(120),
+  deliveryAttemptAt: z.string().datetime().refine((value) => Date.parse(value) <= Date.now(), "Delivery attempt cannot be in the future"),
   customerNic: z.string().trim().max(30).optional(),
   customerEmail: z
     .string()

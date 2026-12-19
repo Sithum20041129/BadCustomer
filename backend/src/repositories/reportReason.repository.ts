@@ -11,7 +11,7 @@ const DEFAULT_SYSTEM_REASONS = [
   },
   {
     code: "UNREACHABLE_FAKE_NUMBER",
-    label: "Phone unreachable / fake number",
+    label: "Phone unreachable",
     description: "Phone number was switched off, fake, or unanswered across courier attempts.",
     weight: 20,
     isSystem: true,

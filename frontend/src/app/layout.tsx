@@ -26,7 +26,7 @@ const playfairDisplay = Playfair_Display({
 export const metadata: Metadata = {
   title: "Bad Customer — B2B COD Risk Intelligence & Order Rejection Tracker",
   description:
-    "Dodge serial COD refusers before the package leaves the warehouse. Search a buyer, get an instant Bad Percentage score, and report confirmed RTOs.",
+    "Review reported cash-on-delivery incidents and confirm incoming orders with buyers.",
 };
 
 export default function RootLayout({

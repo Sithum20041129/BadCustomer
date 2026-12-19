@@ -37,6 +37,7 @@ export interface CandidateHistoricalRecord {
   reason: RejectionReason;
   status: ReportStatus;
   createdAt: Date;
+  deliveryAttemptAt?: Date | null;
 }
 
 export interface IdentityRiskEvaluation {
@@ -48,6 +49,7 @@ export interface IdentityRiskEvaluation {
   risk_tier: EngineRiskTier;
   metrics: {
     total_reported_returns: number;
+    pending_report_count: number;
     unique_reporting_stores: number;
     most_recent_return_days_ago: number | null;
   };
@@ -186,7 +188,8 @@ export function evaluateIdentityAndRisk(
   const fuzzyMatches: Array<{ record: CandidateHistoricalRecord; confidence: number }> = [];
 
   for (const candidate of candidates) {
-    if (candidate.status !== ReportStatus.VERIFIED) continue;
+    const pending = candidate.status === ReportStatus.PENDING;
+    if (candidate.status !== ReportStatus.VERIFIED && !pending) continue;
 
     const candidatePhoneHash = candidate.phoneHash ?? safePhoneHash(candidate.phone);
     const phoneHit = Boolean(
@@ -199,6 +202,12 @@ export function evaluateIdentityAndRisk(
         normalizeEmail(candidate.email) === incomingEmail
     );
 
+    const hasConflictingAnchor =
+      (incomingPhoneHash && candidatePhoneHash && !phoneHit) ||
+      (incoming.nic?.trim() && candidate.nic?.trim() && !nicHit) ||
+      (incomingEmail && candidate.email?.trim() && !emailHit);
+    if (hasConflictingAnchor) continue;
+
     if (phoneHit || nicHit || emailHit) {
       exactMatches.push(candidate);
       if (phoneHit) exactMatchedFields.add("phone");
@@ -206,6 +215,8 @@ export function evaluateIdentityAndRisk(
       if (emailHit) exactMatchedFields.add("email");
       continue;
     }
+
+    if (pending) continue;
 
     // Rule 2: Fuzzy Pair Match (strict guardrail: name >= 75 AND address >= 80)
     if (incoming.name && incoming.address && candidate.name && candidate.address) {
@@ -233,6 +244,7 @@ export function evaluateIdentityAndRisk(
       risk_tier: "low",
       metrics: {
         total_reported_returns: 0,
+        pending_report_count: 0,
         unique_reporting_stores: 0,
         most_recent_return_days_ago: null,
       },
@@ -252,10 +264,12 @@ export function evaluateIdentityAndRisk(
   let rawWeightedSum = 0;
   let mostRecentDate: Date | null = null;
 
-  for (const record of matchedRecords) {
+  const verifiedRecords = matchedRecords.filter((record) => record.status === ReportStatus.VERIFIED);
+  const pendingCount = matchedRecords.length - verifiedRecords.length;
+  for (const record of verifiedRecords) {
     distinctBusinesses.add(record.businessId);
     const baseWeight = REASON_BASE_WEIGHTS[record.reason];
-    const decay = getTimeDecayFactor(record.createdAt, now);
+    const decay = getTimeDecayFactor(record.deliveryAttemptAt ?? record.createdAt, now);
     rawWeightedSum += baseWeight * decay;
 
     if (!mostRecentDate || record.createdAt.getTime() > mostRecentDate.getTime()) {
@@ -279,9 +293,9 @@ export function evaluateIdentityAndRisk(
     ? `exact ${matchedOn.join(" & ")} match`
     : `fuzzy name & address match (${identityMatchConfidence}% confidence)`;
 
-  const reasoning = `Identified ${matchedRecords.length} confirmed return${
-    matchedRecords.length === 1 ? "" : "s"
-  } across ${uniqueStores} store${uniqueStores === 1 ? "" : "s"} via ${matchLabel}.`;
+  const reasoning = `Identified ${verifiedRecords.length} moderator-verified incident${
+    verifiedRecords.length === 1 ? "" : "s"
+  } across ${uniqueStores} store${uniqueStores === 1 ? "" : "s"} via ${matchLabel}. Pending reports: ${pendingCount}.`;
 
   return {
     match_found: true,
@@ -291,7 +305,8 @@ export function evaluateIdentityAndRisk(
     bad_percentage: badPercentage,
     risk_tier: getEngineRiskTier(badPercentage),
     metrics: {
-      total_reported_returns: matchedRecords.length,
+      total_reported_returns: verifiedRecords.length,
+      pending_report_count: pendingCount,
       unique_reporting_stores: uniqueStores,
       most_recent_return_days_ago: mostRecentDaysAgo,
     },

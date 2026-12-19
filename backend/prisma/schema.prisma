@@ -63,7 +63,18 @@ model Business {
   auditLogs        AuditLog[]
   createdAt        DateTime         @default(now())
 
+  lookupQuotas DailyLookupQuota[]
+
   @@index([status])
+}
+
+model DailyLookupQuota {
+  businessId String
+  dayStart   DateTime
+  used       Int
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@id([businessId, dayStart])
 }
 
 model CustomerProfile {
@@ -83,6 +94,8 @@ model CustomerProfile {
 model IncidentReport {
   id                String          @id @default(cuid())
   businessId        String
+  shipmentReference String?
+  deliveryAttemptAt DateTime?
   submittedByUserId String
   customerProfileId String
   customerName      String?
@@ -102,6 +115,7 @@ model IncidentReport {
   submittedByUser User            @relation(fields: [submittedByUserId], references: [id], onDelete: Restrict)
   customerProfile CustomerProfile @relation(fields: [customerProfileId], references: [id], onDelete: Cascade)
 
+  @@unique([businessId, shipmentReference])
   @@index([customerProfileId, status])
   @@index([businessId, createdAt])
   @@index([status, createdAt])

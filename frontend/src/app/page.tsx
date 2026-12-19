@@ -64,7 +64,7 @@ export default function HomePage() {
           deliveryRef.current,
           { x: 0, y: 0, rotation: 0 },
           {
-            x: () => (window.innerWidth >= 768 ? 140 : 42),
+            x: () => (window.innerWidth >= 768 ? 140 : 18),
             y: 0,
             rotation: 2,
             ease: "none",
@@ -83,7 +83,7 @@ export default function HomePage() {
           customerRef.current,
           { x: 0, y: 0, rotation: 0 },
           {
-            x: () => (window.innerWidth >= 768 ? -140 : -42),
+            x: () => (window.innerWidth >= 768 ? -140 : -18),
             y: 0,
             rotation: -2,
             ease: "none",
@@ -124,7 +124,7 @@ export default function HomePage() {
       {/* Full-Bleed Shaded Dark Green Hero Section */}
       <section
         ref={heroRef}
-        className="relative flex min-h-[680px] flex-col justify-between overflow-hidden bg-gradient-to-b from-[#093426] via-[#0F4C3A] to-[#06241B] pt-28 text-white sm:pt-32 lg:min-h-[760px]"
+        className="relative flex min-h-[600px] flex-col justify-between overflow-hidden bg-gradient-to-b from-[#093426] via-[#0F4C3A] to-[#06241B] pt-22 text-white sm:min-h-[680px] sm:pt-32 lg:min-h-[760px]"
       >
         {/* Subtle radial depth highlight */}
         <div
@@ -132,8 +132,8 @@ export default function HomePage() {
           className="pointer-events-none absolute left-1/2 top-1/4 h-[460px] w-[720px] -translate-x-1/2 rounded-full bg-[#10B981]/15 blur-3xl"
         />
         {/* Top Centered Copy Stack & Square CTA Buttons */}
-        <div className="relative pt-7 z-20 mx-auto w-full max-w-5xl px-4 text-center sm:px-6">
-          <h1 className="hero-stagger font-display-serif mx-auto max-w-5xl text-6xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-6xl lg:text-[4.25rem]">
+        <div className="relative z-20 mx-auto w-full max-w-5xl px-5 pt-2 text-center sm:px-6 sm:pt-7">
+          <h1 className="hero-stagger font-display-serif mx-auto max-w-5xl text-[1.75rem] font-extrabold leading-[1.15] tracking-tight text-white sm:text-6xl sm:leading-[1.08] lg:text-[4.25rem]">
             Some customers love shopping. <br />
             Others just love{" "}
             <span className="relative inline-block text-[#FDE047]">
@@ -143,7 +143,7 @@ export default function HomePage() {
                 viewBox="0 0 240 24"
                 fill="none"
                 preserveAspectRatio="none"
-                className="pointer-events-none absolute -bottom-1.5 left-0 h-3 w-full sm:-bottom-2 sm:h-4"
+                className="pointer-events-none absolute -bottom-1 left-0 h-2.5 w-full sm:-bottom-2 sm:h-4"
               >
                 <path
                   d="M3 16.5C46 9.5 138 5.5 236 12.5"
@@ -165,25 +165,23 @@ export default function HomePage() {
           </h1>
 
           {/* Subheadline complementing the editorial serif header */}
-          <p className="hero-stagger mx-auto mt-7 max-w-3xl text-base font-medium leading-relaxed tracking-normal text-[#D1FAE5]/95 sm:text-xl lg:text-[1.35rem]">
-            We help online stores dodge serial COD refusers before the package even
-            leaves your store. Search a buyer, get an instant bad percentage{" "}
-      
-            score, and keep your margins safe.
+          <p className="hero-stagger mx-auto mt-4 max-w-3xl px-1 text-sm font-medium leading-relaxed tracking-normal text-[#D1FAE5]/95 sm:mt-7 sm:px-0 sm:text-xl lg:text-[1.35rem]">
+            Check whether an incoming order matches previously reported delivery incidents
+            and confirm order details with the buyer.
           </p>
 
           {/* 2 Square CTA Buttons (replacing stats) */}
-          <div className="hero-stagger mt-7 flex flex-wrap items-center justify-center gap-4">
+          <div className="hero-stagger mt-5 flex flex-wrap items-center justify-center gap-3 sm:mt-7 sm:gap-4">
             <Link
               href="/lookup"
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-6 text-sm font-bold text-white shadow-[0_10px_24px_rgba(0,0,0,0.28)] transition-all hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F4C3A]"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 text-xs font-bold text-white shadow-[0_10px_24px_rgba(0,0,0,0.28)] transition-all hover:bg-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0F4C3A] sm:h-12 sm:px-6 sm:text-sm"
             >
               <SearchCheck className="h-4 w-4" />
-              Run a Risk Check
+              Check incident history
             </Link>
             <Link
               href="/reports"
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-white px-6 text-sm font-bold text-[#111827] shadow-[0_10px_24px_rgba(17,24,39,0.14)] transition-all hover:bg-[#F3F4F6]"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-white px-4 text-xs font-bold text-[#111827] shadow-[0_10px_24px_rgba(17,24,39,0.14)] transition-all hover:bg-[#F3F4F6] sm:h-12 sm:px-6 sm:text-sm"
             >
               <FileWarning className="h-4 w-4 text-[#FF5A5F]" />
               Report a Customer
@@ -215,21 +213,21 @@ export default function HomePage() {
         </div>
 
         {/* Bottom-Anchored Large Cropped Character PNGs */}
-        <div className="pointer-events-none relative mx-auto mt-4 h-[210px] w-full max-w-7xl sm:h-[300px] lg:h-[370px]">
-          <div ref={deliveryWrapRef} className="absolute bottom-0 left-0">
+        <div className="pointer-events-none relative mx-auto mt-4 h-[155px] w-full max-w-7xl sm:h-[300px] lg:h-[370px]">
+          <div ref={deliveryWrapRef} className="absolute bottom-0 -left-5 sm:left-0">
             <img
               ref={deliveryRef}
               src="/images/delivery_guy_cropped.png"
               alt="Delivery rider holding a Cash on Delivery parcel"
-              className="block h-[210px] w-auto max-w-none select-none object-contain object-bottom drop-shadow-[0_18px_24px_rgba(3,20,14,0.65)] will-change-transform sm:h-[300px] lg:h-[380px]"
+              className="block h-[148px] w-auto max-w-none select-none object-contain object-bottom drop-shadow-[0_18px_24px_rgba(3,20,14,0.65)] will-change-transform sm:h-[300px] lg:h-[380px]"
             />
           </div>
-          <div ref={customerWrapRef} className="absolute bottom-0 right-0">
+          <div ref={customerWrapRef} className="absolute bottom-0 -right-5 sm:right-0">
             <img
               ref={customerRef}
               src="/images/customer_cropped.png"
               alt="Customer refusing the Cash on Delivery order at the doorstep"
-              className="block h-[195px] w-auto max-w-none select-none object-contain object-bottom drop-shadow-[0_18px_24px_rgba(3,20,14,0.65)] will-change-transform sm:h-[280px] lg:h-[350px]"
+              className="block h-[136px] w-auto max-w-none select-none object-contain object-bottom drop-shadow-[0_18px_24px_rgba(3,20,14,0.65)] will-change-transform sm:h-[280px] lg:h-[350px]"
             />
           </div>
         </div>
@@ -276,11 +274,10 @@ export default function HomePage() {
                 </span>
                 <div>
                   <h3 className="text-base font-bold text-[#111827]">
-                    Read the Bad Percentage
+                    Review incident history
                   </h3>
                   <p className="mt-1 text-sm leading-relaxed text-[#6B7280]">
-                    Scored from moderator-verified RTOs, weighted by recency,
-                    severity, and distinct stores affected.
+                    See the number of moderator-verified reports and the most common reported issue.
                   </p>
                 </div>
               </div>
@@ -291,11 +288,10 @@ export default function HomePage() {
                 </span>
                 <div>
                   <h3 className="text-base font-bold text-[#111827]">
-                    Ship smart or report RTOs
+                    Confirm orders and report incidents
                   </h3>
                   <p className="mt-1 text-sm leading-relaxed text-[#6B7280]">
-                    Request prepaid on high-risk orders, and upload courier proof
-                    when a COD parcel bounces.
+                    Confirm the order details with the buyer and report delivery incidents for review.
                   </p>
                 </div>
               </div>
@@ -316,35 +312,13 @@ export default function HomePage() {
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FECACA] bg-[#FEF2F2] px-3 py-1 text-xs font-bold text-[#EF4444]">
                   <ShieldAlert className="h-3.5 w-3.5" />
-                  HIGH RISK
+                  HISTORY FOUND
                 </span>
-              </div>
-
-              <div className="mt-6 flex items-end justify-between gap-4">
-                <div>
-                  <p className="text-xs font-medium text-[#6B7280]">
-                    Bad Percentage Score
-                  </p>
-                  <p className="font-mono-tabular mt-1 text-5xl font-extrabold tracking-tight text-[#EF4444]">
-                    84%
-                  </p>
-                </div>
-                <p className="text-right text-xs font-semibold text-[#111827]">
-                  Recommendation:
-                  <span className="mt-0.5 block text-[#EF4444]">
-                    Prepaid / Advance Only
-                  </span>
-                </p>
-              </div>
-
-              {/* Risk Meter Bar */}
-              <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-[#F3F4F6]">
-                <div className="h-full w-[84%] rounded-full bg-[#EF4444]" />
               </div>
 
               <div className="mt-6 grid grid-cols-2 gap-3 rounded-xl bg-[#FAFAFA] p-4 text-xs">
                 <div>
-                  <span className="text-[#6B7280]">Verified RTOs</span>
+                  <span className="text-[#6B7280]">Verified reports</span>
                   <p className="font-mono-tabular mt-0.5 text-sm font-bold text-[#111827]">
                     4 reports
                   </p>
@@ -363,17 +337,6 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold">
-                <span className="font-mono-tabular text-[#10B981]">
-                  0–25% Safe
-                </span>
-                <span className="font-mono-tabular text-[#F59E0B]">
-                  26–60% Caution
-                </span>
-                <span className="font-mono-tabular text-[#EF4444]">
-                  61–100% High Risk
-                </span>
-              </div>
             </div>
           </div>
         </section>
@@ -405,7 +368,7 @@ export default function HomePage() {
                 className="inline-flex h-12 items-center gap-2 rounded-lg bg-[#2563EB] px-5 text-sm font-bold text-white transition-colors hover:bg-[#1D4ED8]"
               >
                 <SearchCheck className="h-4 w-4" />
-                Run a Risk Check
+                Check incident history
               </Link>
               <Link
                 href="/reports"

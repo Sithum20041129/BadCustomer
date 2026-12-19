@@ -21,6 +21,7 @@ export interface ScorableReport {
   reason: RejectionReason;
   status: ReportStatus;
   createdAt: Date;
+  deliveryAttemptAt?: Date | null;
 }
 
 export interface RiskScoreCalculationResult {
@@ -101,7 +102,7 @@ export function calculateRiskScore(
     reasonCounts.set(report.reason, (reasonCounts.get(report.reason) ?? 0) + 1);
 
     const baseWeight = REASON_BASE_WEIGHTS[report.reason];
-    const decay = getTimeDecayFactor(report.createdAt, now);
+    const decay = getTimeDecayFactor(report.deliveryAttemptAt ?? report.createdAt, now);
     rawWeightedSum += baseWeight * decay;
 
     if (!lastReportedAt || report.createdAt.getTime() > lastReportedAt.getTime()) {

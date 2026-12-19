@@ -85,15 +85,17 @@ export class LookupService {
       }
 
       const verifiedReports =
-        await customerProfileRepository.findVerifiedReportsForCustomer(profile.id);
-      const computed = calculateRiskScore(verifiedReports);
-      const candidates: CandidateHistoricalRecord[] = verifiedReports.map((r, idx) => ({
+        await customerProfileRepository.findVerifiedReportsForCustomer(profile.id, true);
+      const refusalReports = verifiedReports.filter((report) => report.reason === "REFUSED_AT_DOORSTEP");
+      const computed = calculateRiskScore(refusalReports);
+      const candidates: CandidateHistoricalRecord[] = refusalReports.map((r, idx) => ({
         id: `${profile.id}_${idx}`,
         businessId: r.businessId,
         phoneHash: profile.phoneHash,
         reason: r.reason,
         status: r.status,
         createdAt: r.createdAt,
+        deliveryAttemptAt: r.deliveryAttemptAt,
       }));
       const evaluation = evaluateIdentityAndRisk({ phone: normalizedPhone }, candidates);
 
@@ -110,11 +112,12 @@ export class LookupService {
       };
     }
 
-    // Full identity-resolution path across verified historical reports
+    // Scope lookup candidates to the supplied phone when available.
     const verifiedRecords =
-      await customerProfileRepository.findVerifiedReportsWithIdentity();
+      await customerProfileRepository.findVerifiedReportsWithIdentity(phoneHash, 500, true);
 
-    const candidates: CandidateHistoricalRecord[] = verifiedRecords.map((r) => ({
+    const refusalRecords = verifiedRecords.filter((report) => report.reason === "REFUSED_AT_DOORSTEP");
+    const candidates: CandidateHistoricalRecord[] = refusalRecords.map((r) => ({
       id: r.id,
       businessId: r.businessId,
       phoneHash: r.customerProfile.phoneHash,
@@ -133,6 +136,7 @@ export class LookupService {
       reason: r.reason,
       status: r.status,
       createdAt: r.createdAt,
+      deliveryAttemptAt: r.deliveryAttemptAt,
     }));
 
     const evaluation = evaluateIdentityAndRisk(

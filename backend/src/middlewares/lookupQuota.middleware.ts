@@ -23,7 +23,7 @@ export const apiRateLimiter = rateLimit({
 });
 
 /**
- * Enforces the per-business daily lookup quota (default: 100/day) backed by AuditLog.
+ * Enforces the per-business daily lookup quota (default: 100/day) backed by an atomic daily reservation.
  * Returns 429 Too Many Requests when the business has exhausted its daily allowance.
  */
 export async function enforceDailyLookupQuota(
@@ -41,15 +41,15 @@ export async function enforceDailyLookupQuota(
     const dayStart = getUtcDayStart(now);
     const resetAt = getNextUtcDayStart(now);
 
-    const usedToday = await auditLogRepository.countLookupsSince(business.id, dayStart);
     const limit = business.dailyLookupLimit;
-    const remaining = Math.max(0, limit - usedToday);
+    const usedToday = await auditLogRepository.reserveLookup(business.id, dayStart, limit);
+    const remaining = usedToday === null ? 0 : Math.max(0, limit - usedToday);
 
     res.setHeader("X-RateLimit-Limit", String(limit));
     res.setHeader("X-RateLimit-Remaining", String(remaining));
     res.setHeader("X-RateLimit-Reset", resetAt.toISOString());
 
-    if (usedToday >= limit) {
+    if (usedToday === null) {
       throw new AppError(
         429,
         "DAILY_LOOKUP_QUOTA_EXCEEDED",

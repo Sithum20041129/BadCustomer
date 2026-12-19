@@ -457,6 +457,10 @@ function AdminDashboardContent() {
                     </Badge>
                     <Badge variant="default">
                       {REJECTION_REASON_LABELS[report.reason]}
+                      {report.shipmentReference && <div>Shipment {report.shipmentReference}</div>}
+                      {report.deliveryAttemptAt && (
+                        <div>Attempted {new Date(report.deliveryAttemptAt).toLocaleString()}</div>
+                      )}
                     </Badge>
                   </div>
                   <CardDescription>
@@ -476,7 +480,8 @@ function AdminDashboardContent() {
 
               <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <Input
-                  placeholder="Add an optional note (e.g., Return slip confirmed)"
+                  aria-label="Evidence reviewed for verification"
+                  placeholder="For verification, record the video or evidence reviewed"
                   value={notesByReportId[report.id] ?? report.adminNote ?? ""}
                   onChange={(e) =>
                     setNotesByReportId((prev) => ({
@@ -619,17 +624,17 @@ function AdminDashboardContent() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Scoring Rules Reference</CardTitle>
+                <CardTitle>Internal score reference</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2 text-xs text-slate-600">
                 <p>
-                  <strong>Low Risk:</strong> 0 – 25 points (Safe to send COD)
+                  <strong>Low Risk:</strong> 0 – 25 points
                 </p>
                 <p>
-                  <strong>Medium Risk:</strong> 26 – 60 points (Call customer to confirm)
+                  <strong>Medium Risk:</strong> 26 – 60 points
                 </p>
                 <p>
-                  <strong>High Risk:</strong> 61 – 100 points (Ask for advance payment)
+                  <strong>High Risk:</strong> 61 – 100 points
                 </p>
                 <p>
                   <strong>Multi-Shop Multiplier:</strong> 1.3x when 2 or more different shops

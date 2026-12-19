@@ -37,7 +37,7 @@ describe("Identity resolution & Bad Percentage engine", () => {
   it("assigns 100% confidence for exact NIC or normalized Gmail anchor match", () => {
     const result = evaluateIdentityAndRisk(
       {
-        phone: "0779999999",
+        phone: "0771111111",
         nic: "951234567v",
         email: "kamal.perera+shop@googlemail.com",
       },
@@ -63,6 +63,27 @@ describe("Identity resolution & Bad Percentage engine", () => {
     expect(result.bad_percentage).toBe(25);
     expect(result.risk_tier).toBe("low");
     expect(result.metrics.most_recent_return_days_ago).toBe(10);
+  });
+
+  it("withholds reports with conflicting exact identifiers", () => {
+    const result = evaluateIdentityAndRisk(
+      { phone: "0779999999", email: "buyer@example.com" },
+      [
+        {
+          id: "r1",
+          businessId: "b1",
+          phone: "0771111111",
+          email: "buyer@example.com",
+          reason: RejectionReason.REFUSED_AT_DOORSTEP,
+          status: ReportStatus.VERIFIED,
+          createdAt: now,
+        },
+      ],
+      now
+    );
+
+    expect(result.match_found).toBe(false);
+    expect(result.metrics.total_reported_returns).toBe(0);
   });
 
   it("rejects fuzzy match when address matches (shared building) but name does not", () => {
